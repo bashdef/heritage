@@ -1,0 +1,3 @@
+project_id = "heritage"
+[functions.members]
+verify_jwt = false
