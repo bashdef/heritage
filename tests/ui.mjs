@@ -125,6 +125,27 @@ try {
   await page.waitForTimeout(300);
   await page.screenshot({ path: ".private/mobile.png" });
   await checkSpacing(".react-flow__controls");
+  await page.setViewportSize({ width: 320, height: 590 });
+  const toolbar = await page
+    .locator(".toolbar button")
+    .evaluateAll((buttons) =>
+      buttons.map((b) => b.getBoundingClientRect().top),
+    );
+  assert.equal(new Set(toolbar).size, 1);
+  await click("Добавить");
+  await page.locator(".editor-fields input[name=home]").focus();
+  assert.ok(
+    await page.locator(".editor").evaluate((el) => {
+      const body = el.querySelector(".editor-fields").getBoundingClientRect();
+      const actions = el.querySelector(".actions").getBoundingClientRect();
+      return (
+        el.scrollWidth === el.clientWidth &&
+        actions.top >= body.bottom - 1 &&
+        actions.bottom <= window.innerHeight
+      );
+    }),
+  );
+  await click("Отмена");
   for (const tab of [
     "Статистика",
     "Хронология",

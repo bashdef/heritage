@@ -419,9 +419,11 @@ function App() {
           role="dialog"
           aria-modal="true"
         >
-          <button className="close" title="Закрыть" onClick={close}>
-            <X />
-          </button>
+          {!edit && (
+            <button className="close" title="Закрыть" onClick={close}>
+              <X />
+            </button>
+          )}
           {content}
         </section>
       </div>
@@ -495,7 +497,7 @@ function App() {
                     : e.a === p.id
                       ? "Ребёнок"
                       : "Родитель"}{" "}
-                  · {e.status}
+                  {e.status && "· " + e.status}
                 </small>
                 {personButton(t)}
                 {full && actions(e)}
@@ -1014,29 +1016,31 @@ function App() {
         </section>
       )}
       {person && person.kind === "person" && (!tab || full) && (
-        <aside className={full ? "full" : ""}>
-          <button
-            className="close"
-            title="Закрыть"
-            onClick={() => {
-              if (tab) select("");
-              expand(false);
-              if (!full) select("");
-            }}
-          >
-            <X />
-          </button>
-          {full && (
+        <aside key={person.id + String(full)} className={full ? "full" : ""}>
+          <div className="panel-actions">
             <button
+              className="close"
+              title="Закрыть"
               onClick={() => {
                 if (tab) select("");
                 expand(false);
+                if (!full) select("");
               }}
             >
-              <ArrowLeft size={16} />
-              Назад
+              <X />
             </button>
-          )}
+            {full && (
+              <button
+                onClick={() => {
+                  if (tab) select("");
+                  expand(false);
+                }}
+              >
+                <ArrowLeft size={16} />
+                Назад
+              </button>
+            )}
+          </div>
           {profile(person)}
         </aside>
       )}

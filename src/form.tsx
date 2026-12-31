@@ -1,4 +1,5 @@
 import { displayDate, displayField, parseDate } from "./dates";
+import { X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { id, type Row } from "./domain";
 import { upload } from "./store";
@@ -127,104 +128,116 @@ export function Form({
   }
   return (
     <form className="editor" onSubmit={submit}>
-      <h2>{kinds[kind]}</h2>
-      {(kind === "edge" || (kind === "person" && row.owner && !row.id)) && (
-        <label>
-          Кем приходится выбранному человеку
-          <select value={link} onChange={(e) => setLink(e.target.value)}>
-            <option value="parent">Ребёнок</option>
-            <option value="up">Родитель</option>
-            <option value="partner">Партнёр</option>
-          </select>
-        </label>
-      )}
-      {kind === "edge" && (
-        <label>
-          Родственник
-          <select name="relative" defaultValue={row.b} required>
-            <option value="">Выберите человека</option>
-            {people
-              .filter((p) => p.id !== (row.owner || row.a))
-              .map((p) => (
+      <div className="editor-title">
+        <h2>{kinds[kind]}</h2>
+        <button
+          type="button"
+          className="close"
+          title="Закрыть"
+          onClick={cancel}
+        >
+          <X />
+        </button>
+      </div>
+      <div className="editor-fields">
+        {(kind === "edge" || (kind === "person" && row.owner && !row.id)) && (
+          <label>
+            Кем приходится выбранному человеку
+            <select value={link} onChange={(e) => setLink(e.target.value)}>
+              <option value="parent">Ребёнок</option>
+              <option value="up">Родитель</option>
+              <option value="partner">Партнёр</option>
+            </select>
+          </label>
+        )}
+        {kind === "edge" && (
+          <label>
+            Родственник
+            <select name="relative" defaultValue={row.b} required>
+              <option value="">Выберите человека</option>
+              {people
+                .filter((p) => p.id !== (row.owner || row.a))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} {displayDate(p.birth)}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
+        {kind === "person" && (
+          <label>
+            Пол
+            <select name="sex" defaultValue={row.sex}>
+              <option value="">Не указан</option>
+              <option>М</option>
+              <option>Ж</option>
+            </select>
+          </label>
+        )}
+        {keys[kind].map((k) => (
+          <label key={k}>
+            {k === "name" && kind !== "person" ? "Название" : fields[k]}
+            {["bio", "notes"].includes(k) ? (
+              <textarea rows={4} name={k} defaultValue={row[k]} />
+            ) : (
+              <input
+                name={k}
+                required={k === "name" || (k === "date" && kind === "event")}
+                defaultValue={displayField(k, row[k])}
+                type={["lat", "lon"].includes(k) ? "number" : "text"}
+                min={k === "lat" ? -90 : -180}
+                max={k === "lat" ? 90 : 180}
+                step="any"
+                placeholder={
+                  ["birth", "death", "date"].includes(k)
+                    ? "ДД.ММ.ГГГГ или ГГГГ"
+                    : ""
+                }
+              />
+            )}
+          </label>
+        ))}
+        {kind === "media" && (
+          <label>
+            Люди на снимке
+            <select
+              name="tags"
+              multiple
+              defaultValue={row.tags?.split(",") || [row.owner]}
+            >
+              {people.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} {displayDate(p.birth)}
+                  {p.name}
                 </option>
               ))}
-          </select>
-        </label>
-      )}
-      {kind === "person" && (
-        <label>
-          Пол
-          <select name="sex" defaultValue={row.sex}>
-            <option value="">Не указан</option>
-            <option>М</option>
-            <option>Ж</option>
-          </select>
-        </label>
-      )}
-      {keys[kind].map((k) => (
-        <label key={k}>
-          {k === "name" && kind !== "person" ? "Название" : fields[k]}
-          {["bio", "notes"].includes(k) ? (
-            <textarea rows={4} name={k} defaultValue={row[k]} />
-          ) : (
+            </select>
+          </label>
+        )}
+        {["person", "media"].includes(kind) && (
+          <label>
+            {kind === "person" ? "Портрет" : "Файл до 12 МБ"}
             <input
-              name={k}
-              required={k === "name" || (k === "date" && kind === "event")}
-              defaultValue={displayField(k, row[k])}
-              type={["lat", "lon"].includes(k) ? "number" : "text"}
-              min={k === "lat" ? -90 : -180}
-              max={k === "lat" ? 90 : 180}
-              step="any"
-              placeholder={
-                ["birth", "death", "date"].includes(k)
-                  ? "ДД.ММ.ГГГГ или ГГГГ"
-                  : ""
+              type="file"
+              name="attachment"
+              required={kind === "media" && !row.file}
+              accept={
+                kind === "person"
+                  ? "image/jpeg,image/png,image/webp"
+                  : "image/jpeg,image/png,image/webp,application/pdf"
               }
             />
-          )}
-        </label>
-      ))}
-      {kind === "media" && (
+          </label>
+        )}
         <label>
-          Люди на снимке
-          <select
-            name="tags"
-            multiple
-            defaultValue={row.tags?.split(",") || [row.owner]}
-          >
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
+          Достоверность
+          <select name="status" defaultValue={row.status || "Подтверждено"}>
+            <option>Подтверждено</option>
+            <option>Предположительно</option>
+            <option>Требует проверки</option>
           </select>
         </label>
-      )}
-      {["person", "media"].includes(kind) && (
-        <label>
-          {kind === "person" ? "Портрет" : "Файл до 12 МБ"}
-          <input
-            type="file"
-            name="attachment"
-            required={kind === "media" && !row.file}
-            accept={
-              kind === "person"
-                ? "image/jpeg,image/png,image/webp"
-                : "image/jpeg,image/png,image/webp,application/pdf"
-            }
-          />
-        </label>
-      )}
-      <label>
-        Достоверность
-        <select name="status" defaultValue={row.status || "Подтверждено"}>
-          <option>Подтверждено</option>
-          <option>Предположительно</option>
-          <option>Требует проверки</option>
-        </select>
-      </label>
+      </div>
       <div className="actions">
         {err && <p role="alert">{err}</p>}
         <button disabled={busy} className="primary">

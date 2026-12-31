@@ -329,6 +329,7 @@ nav small {
 }
 .toolbar {
   position: absolute;
+  align-items: stretch;
   top: 18px;
   left: 18px;
   right: 18px;
@@ -487,12 +488,31 @@ aside.full {
 .row {
   margin: 12px 0;
 }
-.close {
+.dialog > .close {
   float: right;
+  margin: 0 0 10px 10px;
+}
+.panel-actions,
+.editor-title {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  justify-content: space-between;
+}
+.panel-actions {
+  flex-direction: row-reverse;
   position: sticky;
-  top: 0;
+  top: -30px;
+  margin-top: -30px;
+  padding: 12px 0;
   background: var(--paper);
   z-index: 3;
+}
+.panel-actions .close:only-child {
+  margin-left: auto;
+}
+.editor-title .close {
+  flex: none;
 }
 .overlay,
 .loading {
@@ -519,7 +539,20 @@ aside.full {
   max-height: 60vh;
   object-fit: contain;
 }
-.editor,
+.dialog:has(.editor) {
+  padding-block: 0;
+  overflow: hidden;
+}
+.editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 91dvh;
+}
+.editor-title {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.editor-fields,
 .grid,
 .gallery {
   display: grid;
@@ -570,21 +603,26 @@ details[open] > summary + *,
   margin: 0;
   min-width: 0;
 }
-.editor h2,
-.editor .actions {
-  grid-column: 1/-1;
+.editor-fields {
+  overflow: auto;
+  padding-block: var(--section);
+  scroll-padding: var(--section);
+}
+.editor-fields :focus-visible {
+  outline-offset: -2px;
 }
 .editor :is(input, textarea, select) {
   margin-bottom: 0;
 }
 .actions {
-  position: sticky;
-  bottom: -30px;
+  border-top: 1px solid var(--line);
   background: var(--paper);
   padding: 13px 0;
 }
 .actions p {
   color: #953525;
+  flex-basis: 100%;
+  margin: 0;
 }
 article,
 details,
@@ -806,11 +844,32 @@ progress {
   .dialog {
     padding: 18px;
   }
-  .actions {
-    bottom: -18px;
+  .panel-actions {
+    top: -20px;
+    margin-top: -20px;
+    padding-block: 8px;
+  }
+  .editor-title {
+    padding-block: 10px;
   }
   .line {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 370px) {
+  .toolbar button {
+    flex-direction: column;
+    flex: 1;
+    gap: 4px;
+    padding: 7px 4px;
+    font-size: 11px;
+  }
+  .react-flow__minimap {
+    scale: 0.48;
+  }
+  .hero + .row button {
+    padding-inline: 10px;
+    font-size: 13px;
   }
 }
 .react-flow__node-profile {
