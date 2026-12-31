@@ -30,7 +30,7 @@ import "@fontsource/pt-serif/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import { Gate, brand, Members, useRequests } from "./access";
-import { Tree, Photo, Avatar } from "./tree";
+import { Tree, Photo, Avatar, Portrait } from "./tree";
 import { Stats, World } from "./album";
 import { Form, Info } from "./form";
 import { branch, id, kin, reverse, route, years, type Row } from "./domain";
@@ -304,14 +304,17 @@ function App() {
     </select>
   );
   const personButton = (p: Row, action = open) => (
-    <button className="person" key={p.id} onClick={() => action(p.id)}>
-      <Avatar p={p} />
-      <span>
-        {p.name}
-        <small>{years(p) || p.id.slice(0, 6)}</small>
-      </span>
-      <ChevronRight size={16} />
-    </button>
+    <div className="person-entry" key={p.id}>
+      {p.portrait && <Portrait p={p} />}
+      <button className="person" onClick={() => action(p.id)}>
+        {!p.portrait && <Avatar p={p} />}
+        <span>
+          {p.name}
+          {years(p) && <small>{years(p)}</small>}
+        </span>
+        <ChevronRight size={16} />
+      </button>
+    </div>
   );
   const photos = s.rows.filter((r) => r.kind === "media");
   const events = s.rows.filter((r) => r.kind === "event");
@@ -462,7 +465,7 @@ function App() {
     return (
       <>
         <div className="hero">
-          <Avatar p={p} />
+          {p.portrait ? <Portrait p={p} /> : <Avatar p={p} />}
           <h2>{p.name}</h2>
           <p>{years(p)}</p>
           {tag(p)}

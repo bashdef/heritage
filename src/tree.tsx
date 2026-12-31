@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   ReactFlow,
   Handle,
@@ -6,6 +7,8 @@ import {
   Controls,
   MiniMap,
   Background,
+  BaseEdge,
+  type EdgeProps,
   type ReactFlowInstance,
   type Node,
   type Edge,
@@ -13,7 +16,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { branch, initials, names, years, type Row } from "./domain";
 import { blob } from "./store";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, X, ZoomIn } from "lucide-react";
 export function Photo({ path, alt = "" }: { path: string; alt?: string }) {
   const [src, set] = useState("");
   useEffect(() => {
@@ -42,6 +45,97 @@ export function Avatar({ p }: { p: Row }) {
     </span>
   );
 }
+export function Portrait({ p }: { p: Row }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="portrait-open nodrag nopan"
+        title={"Открыть портрет · " + names(p)}
+        aria-label={"Открыть портрет · " + names(p)}
+        onClick={() => setOpen(true)}
+      >
+        <Avatar p={p} />
+        <ZoomIn size={17} aria-hidden="true" />
+      </button>
+      {open &&
+        createPortal(
+          <PortraitFrame p={p} dismiss={() => setOpen(false)} />,
+          document.body,
+        )}
+    </>
+  );
+}
+
+function PortraitFrame({ p, dismiss }: { p: Row; dismiss: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [photo, setPhoto] = useState<{ url: string; extension: string }>();
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    let active = true,
+      url = "";
+    blob(p.portrait)
+      .then((file) => {
+        if (!active) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw Error();
+        url = URL.createObjectURL(file);
+        setPhoto({
+          url,
+          extension: file.type.split("/")[1].replace("jpeg", "jpg"),
+        });
+      })
+      .catch(() => {
+        if (active) fail(true);
+      });
+    return () => {
+      active = false;
+      dialog.close();
+      URL.revokeObjectURL(url);
+    };
+  }, [p.portrait]);
+  return (
+    <dialog
+      ref={ref}
+      className="portrait-frame"
+      aria-label={"Портрет · " + names(p)}
+      onCancel={dismiss}
+      onKeyDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dismiss();
+      }}
+    >
+      <div>
+        <button className="close" title="Закрыть портрет" onClick={dismiss}>
+          <X />
+        </button>
+        <h2>{names(p)}</h2>
+        {failed ? (
+          <p role="alert">Не удалось загрузить портрет.</p>
+        ) : photo ? (
+          <>
+            <img src={photo.url} alt={names(p)} onError={() => fail(true)} />
+            <a
+              className="primary"
+              href={photo.url}
+              download={
+                names(p).replace(/[\\/:*?"<>|]/g, "_") + "." + photo.extension
+              }
+            >
+              <Download size={18} />
+              Скачать портрет
+            </a>
+          </>
+        ) : (
+          <p role="status">Загрузка портрета…</p>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
 type CardData = {
   person: Row;
   open: (x: string) => void;
@@ -57,8 +151,9 @@ function Card({ data: d }: { data: CardData }) {
     <div className={"card " + (d.highlight ? "active" : "")}>
       <Handle type="target" position={Position.Top} />
       <Handle id="left" type="target" position={Position.Left} />
+      {p.portrait && <Portrait p={p} />}
       <button className="identity" onClick={() => d.open(p.id)}>
-        <Avatar p={p} />
+        {!p.portrait && <Avatar p={p} />}
         <span>
           <span className="card-name" title={names(p)}>
             {names(p)}
@@ -80,6 +175,20 @@ function Card({ data: d }: { data: CardData }) {
     </div>
   );
 }
+function PartnerArc({
+  sourceX: x,
+  sourceY: y,
+  targetX: u,
+  targetY: v,
+  style,
+  id,
+}: EdgeProps) {
+  const offset = u - x > 2200 ? 20 : 10;
+  const top = Math.min(y, v) - 60 - offset * 1.6;
+  const path = `M${x},${y} h${offset - 5} q5,0 5,-5 V${top + 6} q0,-6 6,-6 H${u - 16} q6,0 6,6 V${v - 5} q0,5 5,5 H${u}`;
+  return <BaseEdge id={id} path={path} style={style} />;
+}
+const edgeTypes = { partnerArc: PartnerArc };
 const nodeTypes = { profile: Card };
 export function layout(people: Row[], edges: Row[]) {
   const positions = new Map<string, { x: number; y: number }>();
@@ -178,7 +287,12 @@ export function Tree({
         target: flip ? e.a : e.b,
         sourceHandle: partner ? "right" : undefined,
         targetHandle: partner ? "left" : undefined,
-        type: "smoothstep",
+        type:
+          partner &&
+          Math.abs(coords.get(e.a)!.x - coords.get(e.b)!.x) > 500 &&
+          coords.get(e.a)!.y === coords.get(e.b)!.y
+            ? "partnerArc"
+            : "smoothstep",
         style: {
           stroke: on ? "#a14629" : partner ? "#ad704a" : "#948973",
           strokeWidth: on ? 4 : 1.6,
@@ -210,6 +324,7 @@ export function Tree({
       nodes={nodes}
       edges={lines}
       nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
       onInit={setFlow}
       minZoom={0.025}
       maxZoom={2}

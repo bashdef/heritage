@@ -19,6 +19,7 @@ test("Russian calendar dates retain precision and validate leap years", () => {
     assert.throws(() => parseDate(invalid));
 });
 import {
+  mergeMarkedPeople,
   branch,
   kin,
   route,
@@ -26,6 +27,29 @@ import {
   reverse,
   gedcom,
 } from "../src/domain.ts";
+test("numbered PDF repeats preserve both families and leave namesakes alone", () => {
+  const people = ["[7] Анна", "[7] Анна", "Анна", "Александр", "Антон"].map(
+    (name, i) => ({ name, id: String(i), kind: "person" }),
+  );
+  const edges = [
+    { id: "a", a: "0", b: "3", kind: "edge", rel: "partner" },
+    { id: "b", a: "1", b: "4", kind: "edge", rel: "parent" },
+  ];
+  const result = mergeMarkedPeople([...people, ...edges]);
+  assert.deepEqual(
+    result.map((r) => r.id),
+    ["0", "2", "3", "4", "a", "b"],
+  );
+  assert.equal(result[0].name, "Анна");
+  assert.equal(result.at(-1).a, "0");
+  assert.throws(() => mergeMarkedPeople([...people, { ...edges[1], b: "0" }]));
+  assert.throws(() =>
+    mergeMarkedPeople([
+      { ...people[0], birth: "1950" },
+      { ...people[1], birth: "1980" },
+    ]),
+  );
+});
 const people = ["a", "b", "c", "d", "e"].map((id) => ({
   id,
   kind: "person",

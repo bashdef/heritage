@@ -28,6 +28,8 @@ try {
               id: "a",
               kind: "person",
               name: "Анна Соколова",
+              portrait:
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
               birth: "1932-03-05",
               death: "2011",
             },
@@ -61,6 +63,24 @@ try {
     .locator(".react-flow__controls")
     .screenshot({ path: ".private/controls.png" });
   console.log("visible", await page.locator(".identity").count());
+  if (!process.argv.includes("--pdf")) {
+    await page.locator(".card .portrait-open").click();
+    const file = page.waitForEvent("download");
+    await click("Скачать портрет");
+    const saved = await file;
+    assert.equal(saved.suggestedFilename(), "Анна Соколова.png");
+    assert.equal(fs.readFileSync(await saved.path()).length, 68);
+    await page.keyboard.press("Escape");
+    await page.locator(".portrait-frame").waitFor({ state: "detached" });
+    await click("Люди");
+    await page.locator(".grid .portrait-open").click();
+    await page.locator(".portrait-frame .close").click();
+    await page.locator(".person").filter({ hasText: "Анна Соколова" }).click();
+    await page.locator(".hero .portrait-open").click();
+    await page.keyboard.press("Escape");
+    await page.locator("aside .close").click();
+    await click("Дерево");
+  }
   await click("Статистика");
   if (!process.argv.includes("--pdf")) {
     await checkSpacing(".ranking >> nth=1");

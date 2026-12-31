@@ -536,6 +536,102 @@ aside.full {
   outline: 1px solid #c8ad81;
   outline-offset: 5px;
 }
+.person-entry {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.portrait-open {
+  padding: 0;
+  position: relative;
+  border: 0;
+  border-radius: 50%;
+  cursor: zoom-in;
+  background: transparent;
+}
+.portrait-open > svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: var(--leaf);
+  color: white;
+  padding: 2px;
+  border-radius: 50%;
+}
+.hero .portrait-open > svg {
+  width: 29px;
+  height: 29px;
+  padding: 5px;
+}
+.portrait-open:hover .avatar {
+  outline: 2px solid var(--leaf);
+  outline-offset: 2px;
+}
+.card > .portrait-open,
+.person-entry > .portrait-open {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+.portrait-open + .person,
+.portrait-open + .identity {
+  padding-left: 78px;
+  min-height: 75px;
+}
+.portrait-frame {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  width: min(94vw, 630px);
+  max-width: 94vw;
+  max-height: 92dvh;
+  box-shadow: 0 12px 60px #17140f50;
+}
+.portrait-frame::backdrop {
+  background: #17140fd1;
+}
+.portrait-frame > div {
+  position: relative;
+  padding: clamp(16px, 4vw, 30px);
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.portrait-frame h2 {
+  font-size: clamp(20px, 4vw, 27px);
+  margin: 0;
+  padding: 0 34px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.portrait-frame .close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.portrait-frame img {
+  display: block;
+  width: 100%;
+  height: min(58dvh, 540px);
+  object-fit: contain;
+  background: #efe8d9;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.portrait-frame a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 10px;
+}
 .hero h2 {
   margin-top: 22px;
 }

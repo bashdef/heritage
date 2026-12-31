@@ -1,5 +1,5 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { gedcom, type Row, validate, years } from "./domain";
+import { mergeMarkedPeople, gedcom, type Row, validate, years } from "./domain";
 import { blob, download, local, upload, type State } from "./store";
 import { layout } from "./tree";
 const digest = async (bytes: Uint8Array) =>
@@ -91,7 +91,7 @@ export async function restore(file: File, password: string) {
   return rows as Row[];
 }
 export async function importPDF(file: File, existing: Row[] = []) {
-  const rows: Row[] = JSON.parse(await file.text());
+  let rows: Row[] = JSON.parse(await file.text());
   if (
     !Array.isArray(rows) ||
     rows.some(
@@ -102,6 +102,7 @@ export async function importPDF(file: File, existing: Row[] = []) {
   )
     throw Error("Требуется tree.json");
   validate(rows);
+  rows = mergeMarkedPeople(rows);
   if (!local)
     for (const p of rows.filter(
       (p) => !existing.some((old) => old.id === p.id),

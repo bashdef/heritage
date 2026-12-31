@@ -92,6 +92,47 @@ export function warnings(people: Row[], edges: Row[]) {
   }
   return list;
 }
+// PDF charts repeat a person at each marriage with the same numbered prefix.
+export function mergeMarkedPeople(rows: Row[]) {
+  const groups = new Map<string, Row[]>();
+  const aliases = new Map<string, string>();
+  const updates = new Map<string, Row>();
+  for (const p of rows) {
+    if (p.kind !== "person" || !/^\[\d+\]\s*\S/.test(p.name)) continue;
+    const group = groups.get(p.name) || [];
+    group.push(p);
+    groups.set(p.name, group);
+  }
+  for (const [label, group] of groups) {
+    if (group.length < 2) continue;
+    const [first, ...others] = group;
+    const merged = { ...first };
+    for (const p of others) {
+      for (const [key, value] of Object.entries(p)) {
+        if (["id", "x", "y", "source"].includes(key) || !value) continue;
+        if (merged[key] && merged[key] !== value)
+          throw Error("Разные сведения в карточках " + label);
+        merged[key] = value;
+      }
+      aliases.set(p.id, first.id);
+    }
+    merged.name = label.replace(/^\[\d+\]\s*/, "");
+    merged.source = [
+      ...new Set(group.map((p) => p.source).filter(Boolean)),
+    ].join(" · ");
+    updates.set(first.id, merged);
+  }
+  const result = rows
+    .filter((p) => !aliases.has(p.id))
+    .map((p) =>
+      p.kind === "edge"
+        ? { ...p, a: aliases.get(p.a) ?? p.a, b: aliases.get(p.b) ?? p.b }
+        : (updates.get(p.id) ?? p),
+    );
+  validate(result);
+  return result;
+}
+
 export function validate(rows: Row[]) {
   const people = new Set(
     rows.filter((r) => r.kind === "person").map((r) => r.id),
