@@ -41,6 +41,13 @@ for block in page.get_text('dict',flags=0)['blocks']:
                 issues.append(['text',x,y])
                 continue
             data[key].append((y,x,'Bold' in span['font'],split(span['text'])))
+def clean_location(text):
+    text = re.sub(r'\s+Скончал(?:ся|ась)$', '', text.strip())
+    text = re.sub(r',\s*', ', ', text)
+    text = re.sub(r'(^|,\s*)([гдс])\.\s*', r'\1\2. ', text)
+    text = re.sub(r'(?<=[а-яё])(?=область|области|обл\b|р-н|уезд|губерния|района)', ' ', text)
+    return re.sub(r'^г\.\s*', '', text).strip()
+
 months='янв фев мар апр май июн июл авг сен окт ноя дек'.split()
 for key,person in chart.items():
     labels=sorted(data[key])
@@ -56,7 +63,9 @@ for key,person in chart.items():
             person[field]=d[3]
             if d[1] and d[2].lower() in months:
                 person[field]+=f'-{months.index(d[2].lower())+1:02d}-{int(d[1]):02d}'
-        if loc: person[place]=loc.strip()
+        if not re.search(r'\d',value) and not re.search(r'приблизительно',value,re.I):
+            loc=m[1]
+        if loc and clean_location(loc): person[place]=clean_location(loc)
     if person['name']=='Неизвестно': issues.append(['name',person['id']])
     entries.append(person)
 for i in images:

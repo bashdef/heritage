@@ -1,4 +1,5 @@
 import { formatDateInput, displayDate, displayField, parseDate } from "./dates";
+import { PlaceFields } from "./places";
 import { X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { id, type Row } from "./domain";
@@ -67,7 +68,7 @@ export function Form({
       "notes",
       "source",
     ],
-    event: ["name", "date", "place", "lat", "lon", "notes", "source"],
+    event: ["name", "date", "place", "notes", "source"],
     fact: ["name", "value", "source", "notes"],
     story: ["name", "date", "bio", "source"],
     media: ["name", "date", "album", "notes", "source"],
@@ -175,52 +176,53 @@ export function Form({
             </select>
           </label>
         )}
-        {keys[kind].map((k) => (
-          <label key={k}>
-            {k === "name" && kind !== "person" ? "Название" : fields[k]}
-            {["bio", "notes"].includes(k) ? (
-              <textarea rows={4} name={k} defaultValue={row[k]} />
-            ) : ["birth", "death", "date"].includes(k) ? (
-              <input
-                name={k}
-                type="text"
-                inputMode="numeric"
-                placeholder="ДД.ММ.ГГГГ или ГГГГ"
-                required={k === "date" && kind === "event"}
-                defaultValue={displayField(k, row[k])}
-                onChange={(e) => {
-                  const input = e.currentTarget;
-                  if (
-                    (e.nativeEvent as InputEvent).inputType?.startsWith(
-                      "delete",
+        {keys[kind].map((k) =>
+          k === "place" ? (
+            <PlaceFields key={k} row={row} />
+          ) : (
+            <label key={k}>
+              {k === "name" && kind !== "person" ? "Название" : fields[k]}
+              {["bio", "notes"].includes(k) ? (
+                <textarea rows={4} name={k} defaultValue={row[k]} />
+              ) : ["birth", "death", "date"].includes(k) ? (
+                <input
+                  name={k}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="ДД.ММ.ГГГГ или ГГГГ"
+                  required={k === "date" && kind === "event"}
+                  defaultValue={displayField(k, row[k])}
+                  onChange={(e) => {
+                    const input = e.currentTarget;
+                    if (
+                      (e.nativeEvent as InputEvent).inputType?.startsWith(
+                        "delete",
+                      )
                     )
-                  )
-                    return;
-                  const value = formatDateInput(input.value);
-                  if (value === input.value) return;
-                  const pos = input.selectionStart ?? input.value.length;
-                  const digits = input.value
-                    .slice(0, pos)
-                    .replaceAll(".", "").length;
-                  input.value = value;
-                  const caret =
-                    digits + Number(digits > 2) + Number(digits > 4);
-                  input.setSelectionRange(caret, caret);
-                }}
-              />
-            ) : (
-              <input
-                name={k}
-                required={k === "name"}
-                defaultValue={displayField(k, row[k])}
-                type={["lat", "lon"].includes(k) ? "number" : "text"}
-                min={k === "lat" ? -90 : -180}
-                max={k === "lat" ? 90 : 180}
-                step="any"
-              />
-            )}
-          </label>
-        ))}
+                      return;
+                    const value = formatDateInput(input.value);
+                    if (value === input.value) return;
+                    const pos = input.selectionStart ?? input.value.length;
+                    const digits = input.value
+                      .slice(0, pos)
+                      .replaceAll(".", "").length;
+                    input.value = value;
+                    const caret =
+                      digits + Number(digits > 2) + Number(digits > 4);
+                    input.setSelectionRange(caret, caret);
+                  }}
+                />
+              ) : (
+                <input
+                  name={k}
+                  required={k === "name"}
+                  defaultValue={displayField(k, row[k])}
+                  type="text"
+                />
+              )}
+            </label>
+          ),
+        )}
         {kind === "media" && (
           <label>
             Люди на снимке

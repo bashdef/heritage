@@ -953,6 +953,68 @@ progress {
   width: 100%;
   background: #e0e9e9;
 }
+.place-fields {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.place-fields .row {
+  margin: 10px 0;
+}
+.place-fields small {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.place-fields .coordinates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.place-suggestions {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+  max-height: 180px;
+  overflow: auto;
+}
+.place-suggestions button {
+  text-align: left;
+  justify-content: flex-start;
+}
+.place-map {
+  height: clamp(225px, 39dvh, 385px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 10px 0;
+  background: #dfeaec;
+  isolation: isolate;
+  cursor: crosshair;
+}
+.place-map .city-dot {
+  background: #354e3d;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+.city-dot span {
+  position: absolute;
+  top: -7px;
+  left: 14px;
+  white-space: nowrap;
+  color: #28392e;
+  font:
+    500 12px Manrope,
+    sans-serif;
+  text-shadow:
+    0 0 3px white,
+    0 0 6px white;
+}
+.city-dot .on-left {
+  left: auto;
+  right: 14px;
+}
+.place-map .leaflet-control-attribution {
+  font-size: 10px;
+}
 .map circle {
   cursor: pointer;
 }

@@ -148,6 +148,7 @@ function App() {
     [focus, filter] = useState(""),
     [jump, center] = useState({ id: "" }),
     [query, search] = useState(""),
+    [mapPoint, setMapPoint] = useState<{ lat: string; lon: string }>(),
     [modal, show] = useState(""),
     [edit, editing] = useState<Row>(),
     [menu, toggle] = useState(false),
@@ -808,7 +809,21 @@ function App() {
       case 4:
         return s.rows.filter((r) => r.kind === "story").map(record);
       case 5:
-        return <World people={people} events={events} open={open} />;
+        return (
+          <World
+            people={people}
+            events={events}
+            open={open}
+            add={
+              canEdit && people.length
+                ? (lat, lon) => {
+                    setMapPoint({ lat, lon });
+                    show("choose");
+                  }
+                : undefined
+            }
+          />
+        );
       case 7:
         return <Stats people={people} edges={edges} open={open} />;
       case 8:
@@ -998,6 +1013,7 @@ function App() {
               editing(draft("person"));
               return;
             }
+            setMapPoint(undefined);
             show("choose");
           }}
         >
@@ -1241,9 +1257,13 @@ function App() {
               "",
               (k) => {
                 show("");
-                editing(
-                  draft(tab === 3 ? "media" : tab === 4 ? "story" : "event", k),
-                );
+                editing({
+                  ...draft(
+                    tab === 3 ? "media" : tab === 4 ? "story" : "event",
+                    k,
+                  ),
+                  ...mapPoint,
+                });
               },
               "Выберите человека",
             )}

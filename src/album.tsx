@@ -13,9 +13,11 @@ export function World({
   people,
   events,
   open,
+  add,
 }: {
   people: Row[];
   events: Row[];
+  add?: (lat: string, lon: string) => void;
   open: (id: string) => void;
 }) {
   const points = events
@@ -24,10 +26,25 @@ export function World({
   return (
     <>
       <p>
-        Координаты задаются в событиях. Линии соединяют известные места в
-        порядке дат.
+        {add && "Нажмите на карту, чтобы добавить событие в этой точке. "}
+        Линии соединяют места событий одного человека по датам.
       </p>
-      <svg viewBox="0 0 840 430" className="map">
+      <svg
+        viewBox="0 0 840 430"
+        className="map"
+        style={{ cursor: add ? "crosshair" : "default" }}
+        onClick={(e) => {
+          if (!add) return;
+          const transform = e.currentTarget.getScreenCTM();
+          if (!transform) return;
+          const pos = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+            transform.inverse(),
+          );
+          const coords = earth.invert?.([pos.x, pos.y]);
+          if (coords && Math.abs(coords[0]) <= 180 && Math.abs(coords[1]) <= 90)
+            add(coords[1].toFixed(6), coords[0].toFixed(6));
+        }}
+      >
         <path d={land} fill="#b3bfa8" stroke="#fdf9ed" strokeWidth=".6" />
         {people.map((p) => (
           <polyline
@@ -49,7 +66,10 @@ export function World({
               cx={cx}
               cy={cy}
               fill="#ad542e"
-              onClick={() => open(e.owner)}
+              onClick={(event) => {
+                event.stopPropagation();
+                open(e.owner);
+              }}
             >
               <title>
                 {e.name} · {e.place}
@@ -61,7 +81,7 @@ export function World({
       <div className="row">
         {points.map((e) => (
           <button key={e.id} onClick={() => open(e.owner)}>
-            {e.place} · {displayDate(e.date)}
+            {e.place || e.lat + ", " + e.lon} · {displayDate(e.date)}
           </button>
         ))}
       </div>

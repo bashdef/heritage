@@ -261,11 +261,32 @@ try {
     await page.fill(".editor [name=name]", "Событие на карте");
     await page.locator(".editor [name=date]").pressSequentially("31122026");
     assert.equal(await page.inputValue(".editor [name=date]"), "31.12.2026");
+    await page.fill(".editor [name=place]", "Киров");
+    assert.equal(await page.inputValue(".editor [name=lat]"), "");
+    await page.locator(".place-suggestions button").first().click();
+    assert.ok(await page.inputValue(".editor [name=lon]"));
     await page.fill(".editor [name=place]", "Томск");
-    await page.fill(".editor [name=lat]", "86");
-    await page.fill(".editor [name=lon]", "9");
+    assert.equal(await page.inputValue(".editor [name=lat]"), "56.48861");
+    assert.equal(await page.inputValue(".editor [name=lon]"), "84.95222");
+    await click("Выбрать на карте");
+    const map = page.locator(".place-map");
+    await map.scrollIntoViewIfNeeded();
+    assert.ok(
+      await page
+        .locator(".editor-fields")
+        .evaluate((el) => el.clientWidth >= el.scrollWidth - 1),
+    );
+    await page.screenshot({ path: ".private/picker.png" });
+    await map.click({ position: { x: 85, y: 110 } });
+    assert.notEqual(await page.inputValue(".editor [name=lon]"), "84.95222");
+    await click("Скрыть карту");
     await page.locator(".editor .primary").click();
     await page.locator(".editor").waitFor({ state: "detached" });
+    await page.locator(".page svg.map").click({ position: { x: 90, y: 55 } });
+    await page.selectOption(".dialog select", "a");
+    await page.locator(".place-map").waitFor();
+    assert.ok(await page.inputValue(".editor [name=lat]"));
+    await click("Отмена");
     await page.reload();
     await click("Открыть архив");
     await page.locator(".mobile").click();
