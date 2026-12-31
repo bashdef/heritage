@@ -7,8 +7,13 @@ export function displayField(key: string, value = "") {
   return ["birth", "death", "date"].includes(key) ? displayDate(value) : value;
 }
 
+// Four digits can be a year. Format longer digit sequences as day, month, year.
+export function formatDateInput(value: string) {
+  return value.replace(/^(\d{2})\.?(\d{2})\.?(\d{1,4})$/, "$1.$2.$3");
+}
+
 export function parseDate(input: string) {
-  const value = input.trim();
+  const value = formatDateInput(input.trim());
   if (!value || (/^\d{4}$/.test(value) && value !== "0000")) return value;
   const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
   if (match) {

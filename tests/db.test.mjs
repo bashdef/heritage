@@ -13,6 +13,19 @@ create schema storage;create table storage.buckets(id text,name text, public boo
   await sql.exec(
     readFileSync("supabase/migrations/202612310001_archive.sql", "utf8"),
   );
+  await sql.exec(
+    readFileSync(
+      "supabase/migrations/20261231152056_scope_archive_update.sql",
+      "utf8",
+    ),
+  );
+  const body = (
+    await sql.query("select prosrc from pg_proc where proname='commit_archive'")
+  ).rows[0].prosrc;
+  assert.match(
+    body,
+    /update public\.archive[^;]+where a\.singleton = true and a\.version = expected/i,
+  );
   const uid = "00000000-0000-0000-0000-000000000001";
   await sql.exec(
     readFileSync(

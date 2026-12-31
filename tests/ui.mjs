@@ -99,7 +99,10 @@ try {
   await page.locator("aside .close").click();
   await click("Добавить");
   await page.fill("[name=name]", "Тестовый профиль");
-  await page.fill("[name=birth]", "3.5.1980");
+  await page.locator("[name=birth]").pressSequentially("03051980");
+  assert.equal(await page.inputValue("[name=birth]"), "03.05.1980");
+  await page.fill("[name=death]", "2026");
+  assert.equal(await page.inputValue("[name=death]"), "2026");
   await click("Сохранить");
   await page.locator(".hero").waitFor();
   await click("Полный профиль");
@@ -111,6 +114,70 @@ try {
     .click();
   assert.equal(await page.inputValue("[name=birth]"), "03.05.1980");
   await click("Отмена");
+  if (!process.argv.includes("--pdf")) {
+    const submit = async () => {
+      await page.locator(".editor .primary").click();
+      await page.locator(".editor").waitFor({ state: "detached" });
+    };
+    const archive = page.locator("#profile-archive");
+    for (const [button, title] of [
+      ["Событие", "Проверка события"],
+      ["Факт", "Проверка факта"],
+      ["История", "Проверка истории"],
+      ["Фото или документ", "Проверка документа"],
+    ]) {
+      await archive.getByText("+ " + button, { exact: true }).click();
+      await page.fill(".editor [name=name]", title);
+      if (button !== "Факт") {
+        const date = page.locator(".editor [name=date]");
+        if (button === "Событие") {
+          await date.pressSequentially("31042026");
+          await page.locator(".editor .primary").click();
+          await page.locator(".editor [role=alert]").waitFor();
+          await page.fill("[name=place]", "Томск");
+          await page.fill("[name=lat]", "86");
+          await page.fill("[name=lon]", "9");
+        }
+        await date.fill("31122026");
+        assert.equal(await date.inputValue(), "31.12.2026");
+      }
+      if (button === "Фото или документ")
+        await page.locator(".editor [name=attachment]").setInputFiles({
+          name: "fixture.pdf",
+          mimeType: "application/pdf",
+          buffer: Buffer.from("%PDF-1.4"),
+        });
+      await submit();
+      await archive.getByText(title).first().waitFor();
+    }
+    const event = archive
+      .locator("article")
+      .filter({ hasText: "Проверка события" });
+    await event.getByText("Изменить", { exact: true }).click();
+    assert.equal(await page.inputValue(".editor [name=date]"), "31.12.2026");
+    await page.fill(".editor [name=date]", "01012027");
+    await submit();
+    await event.getByText("01.01.2027").waitFor();
+    await page.locator("aside > details summary").click();
+    await page.fill("aside > details [name=text]", "Проверка комментария");
+    await page.locator("aside > details form button").click();
+    await page
+      .locator("aside > details p")
+      .filter({ hasText: "Проверка комментария" })
+      .waitFor();
+    await click("Связать");
+    await page.selectOption("[name=relative]", "a");
+    await submit();
+    await page.locator("#profile-relatives .person").first().waitFor();
+    await click("Родственник");
+    await page.fill(".editor [name=name]", "Тестовый родственник");
+    await submit();
+    await page
+      .locator(".hero h2")
+      .filter({ hasText: "Тестовый родственник" })
+      .waitFor();
+    await click("Полный профиль");
+  }
   await click("Назад");
   await page.locator("aside .close").click();
   await click("Экспорт и копии");
@@ -185,6 +252,29 @@ try {
         .evaluate((p) => p.scrollWidth <= p.clientWidth + 1),
       tab,
     );
+  }
+  if (!process.argv.includes("--pdf")) {
+    await page.locator(".mobile").click();
+    await page.locator("nav").getByText("Карта", { exact: true }).click();
+    await page.locator(".pageHead .primary").click();
+    await page.selectOption(".dialog select", "a");
+    await page.fill(".editor [name=name]", "Событие на карте");
+    await page.locator(".editor [name=date]").pressSequentially("31122026");
+    assert.equal(await page.inputValue(".editor [name=date]"), "31.12.2026");
+    await page.fill(".editor [name=place]", "Томск");
+    await page.fill(".editor [name=lat]", "86");
+    await page.fill(".editor [name=lon]", "9");
+    await page.locator(".editor .primary").click();
+    await page.locator(".editor").waitFor({ state: "detached" });
+    await page.reload();
+    await click("Открыть архив");
+    await page.locator(".mobile").click();
+    await page.locator("nav").getByText("Хронология").click();
+    await page
+      .locator(".line")
+      .filter({ hasText: "Событие на карте" })
+      .getByText("31.12.2026")
+      .waitFor();
   }
   console.log("UI OK");
 } finally {

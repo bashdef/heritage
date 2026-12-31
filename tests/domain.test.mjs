@@ -1,11 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { displayDate, displayField, parseDate } from "../src/dates.ts";
+import {
+  formatDateInput,
+  displayDate,
+  displayField,
+  parseDate,
+} from "../src/dates.ts";
 
 test("Russian calendar dates retain precision and validate leap years", () => {
   for (const iso of ["", "1900", "1812-09-07", "2000-02-29"]) {
     assert.equal(parseDate(displayDate(iso)), iso);
   }
+  assert.equal(formatDateInput("31122026"), "31.12.2026");
+  assert.equal(formatDateInput("2004"), "2004");
+  assert.equal(parseDate("29022000"), "2000-02-29");
+  assert.throws(() => parseDate("31042026"));
   assert.equal(parseDate("3.5.1980"), "1980-05-03");
   assert.equal(displayDate("1980-05-03"), "03.05.1980");
   assert.equal(displayField("notes", "1980-05-03"), "1980-05-03");
