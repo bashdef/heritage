@@ -977,8 +977,53 @@ progress {
 .toast:hover {
   background: #543c2b;
 }
+.profile-section {
+  margin: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.profile-section h3 {
+  margin: 0;
+}
+.profile-section h3 button {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 6px;
+  justify-content: space-between;
+  text-align: left;
+  color: var(--leaf);
+  background: transparent;
+  border: 0;
+}
+.profile-section h3 button:hover {
+  background: #eee7d7;
+}
+.profile-section [aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.profile-section > div > :first-child {
+  margin-top: 4px;
+}
+.profile-section > div > :last-child {
+  margin-bottom: 18px;
+}
 .mobile {
   display: none;
+}
+@media (min-width: 801px) {
+  .app.nav-hidden {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .nav-hidden nav {
+    display: none;
+  }
+  .nav-hidden aside.full {
+    left: 0;
+  }
+}
+@media (max-width: 800px) {
+  .nav-switch {
+    display: none;
+  }
 }
 @media (max-width: 800px) {
   :root {

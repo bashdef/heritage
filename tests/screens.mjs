@@ -193,6 +193,34 @@ try {
           (await p.locator(".toolbar").boundingBox()).y,
     );
     await check(p, "tree", width);
+    if (width > 800) {
+      await p.locator(".nav-switch").click();
+      assert.equal(await p.locator("nav").isVisible(), false);
+      await p.locator(".nav-switch").click();
+      assert.equal(await p.locator("nav").isVisible(), true);
+    }
+    let repeatLoads = 0;
+    p.on("request", (req) => {
+      if (req.method() === "POST" && req.url().endsWith("/read_archive"))
+        repeatLoads++;
+    });
+    await p.evaluate(() => {
+      window.loadingShown = false;
+      new MutationObserver((records) => {
+        if (
+          records.some((r) =>
+            [...r.addedNodes].some(
+              (n) => n instanceof Element && n.matches(".loading"),
+            ),
+          )
+        )
+          window.loadingShown = true;
+      }).observe(document.body, { subtree: true, childList: true });
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => window.loadingShown), false);
+    assert.equal(repeatLoads, 0);
     await p.locator(".bell").click();
     await check(p, "notifications", width);
     await p.locator(".page .primary").first().click();
@@ -224,6 +252,31 @@ try {
     await nav("Люди");
     await p.locator(".page .person").first().click();
     await check(p, "profile", width);
+    if (width > 800) {
+      await p.locator(".nav-switch").click();
+      assert.equal((await p.locator("aside.full").boundingBox()).x, 0);
+      await p.locator(".nav-switch").click();
+    }
+    const relatives = p.getByRole("button", {
+      name: "Родственники",
+      exact: true,
+    });
+    await relatives.click();
+    assert.equal(await p.locator("#profile-relatives").isVisible(), false);
+    await p.locator("aside .close").click();
+    await p.locator(".page .person").first().click();
+    assert.equal(await relatives.getAttribute("aria-expanded"), "false");
+    await relatives.click();
+    assert.equal(
+      await p.locator("#profile-relatives .person").first().isVisible(),
+      true,
+    );
+    for (const id of ["info", "archive"]) {
+      const button = p.locator('[aria-controls="profile-' + id + '"]');
+      await button.click();
+      assert.equal(await button.getAttribute("aria-expanded"), "false");
+      await button.click();
+    }
     await p
       .locator("aside")
       .getByText("Изменить", { exact: true })

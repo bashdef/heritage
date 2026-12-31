@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { displayDate, displayField } from "./dates";
 import { createRoot } from "react-dom/client";
 import {
@@ -23,6 +23,8 @@ import {
   Users,
   X,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Link2,
   History,
 } from "lucide-react";
@@ -77,12 +79,64 @@ const icons = [
 const draft = (kind: string, owner = ""): Row => ({ id: "", kind, owner });
 const safe = (x: string) => x.toLowerCase().replaceAll("ё", "е");
 const date = (v: string) => new Date(v).toLocaleString("ru-RU");
+function useCollapsed(key: string) {
+  const storageKey = "heritage.collapsed." + key;
+  const [closed, setClosed] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggle() {
+    setClosed(!closed);
+    try {
+      localStorage.setItem(storageKey, closed ? "0" : "1");
+    } catch {
+      /* Storage can be disabled. */
+    }
+  }
+  return [closed, toggle] as const;
+}
+
+function ProfileSection({
+  name,
+  title,
+  children,
+}: {
+  name: string;
+  title: string;
+  children: ReactNode;
+}) {
+  const [closed, toggle] = useCollapsed(name);
+  return (
+    <section className="profile-section">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={!closed}
+          aria-controls={"profile-" + name}
+          onClick={toggle}
+        >
+          {title}
+          <ChevronRight size={19} aria-hidden="true" />
+        </button>
+      </h3>
+      <div id={"profile-" + name} hidden={closed}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 function App() {
+  const [navHidden, toggleNav] = useCollapsed("navigation");
+  const sessionUser = useRef<string | null>(null);
   const [setup, setSetup] = useState(false);
   const [member, setMember] = useState<Row>(),
     [s, set] = useState<State>(empty),
     [msg, note] = useState(""),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState("");
   useEffect(() => {
     if (!msg) return;
     const t = setTimeout(() => note(""), 5500);
@@ -119,15 +173,18 @@ function App() {
       safe(query),
     ),
   );
-  async function run(fn: () => Promise<unknown>) {
-    wait(true);
+  async function run(
+    fn: () => Promise<unknown>,
+    message = "Сохранение изменений…",
+  ) {
+    wait(message);
     note("");
     try {
       await fn();
     } catch (err) {
       note((err as Error).message || "Ошибка операции");
     } finally {
-      wait(false);
+      wait("");
     }
   }
   async function enter() {
@@ -142,50 +199,86 @@ function App() {
     if (db) {
       await db.rpc("claim_owner");
       const user = (await db.auth.getUser()).data.user;
-      if (!user) return;
+      if (!user) throw Error("Не удалось подтвердить вход. Войдите снова.");
+      if (sessionUser.current !== user.id) return;
       const { data } = await db
         .from("members")
         .select("*")
         .eq("uid", user.id)
         .maybeSingle();
       if (!data && (await db.rpc("awaiting_family_password")).data === true) {
-        setSetup(true);
+        if (sessionUser.current === user.id) setSetup(true);
         return;
       }
       if (!data)
         throw Error("Для этой учётной записи нет активного приглашения.");
       m = data;
     }
-    set(await load());
+    const archive = await load();
+    if (db && sessionUser.current !== m.uid) return;
+    set(archive);
     setMember(m);
   }
   useEffect(() => {
     if (!db) return;
+    let timer: ReturnType<typeof setTimeout>;
     const listener = db.auth.onAuthStateChange((event, session) => {
       if (!session) {
+        clearTimeout(timer);
+        sessionUser.current = null;
         setSetup(false);
         setMember(undefined);
         set(empty);
       } else if (event === "PASSWORD_RECOVERY") {
+        clearTimeout(timer);
+        sessionUser.current = session.user.id;
         setSetup(true);
-      } else if (event === "SIGNED_IN" || event === "INITIAL_SESSION")
-        setTimeout(() => run(enter), 0);
+      } else if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+        // Supabase also emits SIGNED_IN when the tab regains focus.
+        const uid = session.user.id;
+        if (sessionUser.current === uid) return;
+        clearTimeout(timer);
+        sessionUser.current = uid;
+        setSetup(false);
+        setMember(undefined);
+        set(empty);
+        timer = setTimeout(
+          () =>
+            void enter().catch((err) => {
+              if (sessionUser.current !== uid) return;
+              sessionUser.current = null;
+              note(
+                err instanceof Error ? err.message : "Не удалось открыть архив",
+              );
+            }),
+          0,
+        );
+      }
     });
-    return () => listener.data.subscription.unsubscribe();
+    return () => {
+      clearTimeout(timer);
+      listener.data.subscription.unsubscribe();
+    };
   }, []);
   useEffect(() => {
     if (!member || local) return;
+    let active = true;
     const t = setInterval(async () => {
       try {
         const next = await load();
-        if (next.version !== s.version && !edit && !busy) set(next);
+        if (active && next.version !== s.version && !edit && !busy) set(next);
       } catch {
+        if (!active) return;
+        sessionUser.current = null;
         setMember(undefined);
         set(empty);
         note("Не удалось подтвердить доступ. Войдите снова.");
       }
     }, 30000);
-    return () => clearInterval(t);
+    return () => {
+      active = false;
+      clearInterval(t);
+    };
   }, [member, s.version, edit, busy]);
   function navigate(n: number) {
     if (tab !== n) document.querySelector(".page")?.scrollTo(0, 0);
@@ -278,11 +371,11 @@ function App() {
     return (
       <>
         <Gate
-          enter={() => run(enter)}
+          enter={() => run(enter, "Открытие архива…")}
           setup={setup}
           complete={() => {
             setSetup(false);
-            void run(enter);
+            void run(enter, "Открытие архива…");
           }}
         />
         {toast}
@@ -499,80 +592,89 @@ function App() {
             Родство
           </button>
         </div>
-        {full ? (
-          <Info p={p} />
-        ) : (
-          <p>
-            {p.birthPlace} {p.bio?.slice(0, 160)}
-          </p>
+        {(full || p.birthPlace || p.bio) && (
+          <ProfileSection title="О человеке" name="info">
+            {full ? (
+              <Info p={p} />
+            ) : (
+              <p>
+                {p.birthPlace} {p.bio?.slice(0, 160)}
+              </p>
+            )}
+          </ProfileSection>
         )}
-        <h3>Родственники</h3>
-        {links.map((e) => {
-          const t = find(e.a === p.id ? e.b : e.a);
-          return (
-            t && (
-              <div key={e.id}>
-                <small>
-                  {e.rel === "partner"
-                    ? "Партнёр"
-                    : e.a === p.id
-                      ? "Ребёнок"
-                      : "Родитель"}{" "}
-                  {e.status && "· " + e.status}
-                </small>
-                {personButton(t)}
-                {full && actions(e)}
-              </div>
-            )
-          );
-        })}
-        {siblings.length > 0 && (
-          <>
-            <small>Братья и сёстры</small>
-            {siblings.map((t) => personButton(t))}
-          </>
-        )}
-        {canEdit && (
-          <div className="row">
-            <button onClick={() => editing(draft("person", p.id))}>
-              <Plus size={16} />
-              Родственник
-            </button>
-            <button onClick={() => editing(draft("edge", p.id))}>
-              <Link2 size={16} />
-              Связать
-            </button>
-          </div>
-        )}
+        <ProfileSection title="Родственники" name="relatives">
+          {!links.length && !siblings.length && (
+            <p>Родственники пока не указаны.</p>
+          )}
+          {links.map((e) => {
+            const t = find(e.a === p.id ? e.b : e.a);
+            return (
+              t && (
+                <div key={e.id}>
+                  <small>
+                    {e.rel === "partner"
+                      ? "Партнёр"
+                      : e.a === p.id
+                        ? "Ребёнок"
+                        : "Родитель"}{" "}
+                    {e.status && "· " + e.status}
+                  </small>
+                  {personButton(t)}
+                  {full && actions(e)}
+                </div>
+              )
+            );
+          })}
+          {siblings.length > 0 && (
+            <>
+              <small>Братья и сёстры</small>
+              {siblings.map((t) => personButton(t))}
+            </>
+          )}
+          {canEdit && (
+            <div className="row">
+              <button onClick={() => editing(draft("person", p.id))}>
+                <Plus size={16} />
+                Родственник
+              </button>
+              <button onClick={() => editing(draft("edge", p.id))}>
+                <Link2 size={16} />
+                Связать
+              </button>
+            </div>
+          )}
+        </ProfileSection>
         {full && (
           <>
-            <h3>Семейный архив</h3>
-            {canEdit && (
-              <div className="row">
-                {Object.entries({
-                  media: "Фото или документ",
-                  event: "Событие",
-                  fact: "Факт",
-                  story: "История",
-                }).map(([k, t]) => (
-                  <button key={k} onClick={() => editing(draft(k, p.id))}>
-                    + {t}
-                  </button>
-                ))}
-              </div>
-            )}
-            {gallery(
-              photos.filter(
-                (r) => r.owner === p.id || r.tags?.split(",").includes(p.id),
-              ),
-            )}
-            {s.rows
-              .filter(
-                (r) =>
-                  r.owner === p.id &&
-                  ["story", "event", "fact"].includes(r.kind),
-              )
-              .map(record)}
+            <ProfileSection title="Семейный архив" name="archive">
+              {canEdit && (
+                <div className="row">
+                  {Object.entries({
+                    media: "Фото или документ",
+                    event: "Событие",
+                    fact: "Факт",
+                    story: "История",
+                  }).map(([k, t]) => (
+                    <button key={k} onClick={() => editing(draft(k, p.id))}>
+                      + {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {gallery(
+                photos.filter(
+                  (r) => r.owner === p.id || r.tags?.split(",").includes(p.id),
+                ),
+              )}
+              {s.rows
+                .filter(
+                  (r) =>
+                    r.owner === p.id &&
+                    ["story", "event", "fact"].includes(r.kind),
+                )
+                .map(record)}
+            </ProfileSection>
             {comments(p)}
             {admin && (
               <button onClick={() => remove(p)}>Удалить профиль</button>
@@ -806,14 +908,16 @@ function App() {
                   <button
                     key={f}
                     onClick={() =>
-                      run(() =>
-                        exportData(
-                          f,
-                          people.filter((p) => branches.has(p.id)),
-                          edges.filter(
-                            (e) => branches.has(e.a) && branches.has(e.b),
+                      run(
+                        () =>
+                          exportData(
+                            f,
+                            people.filter((p) => branches.has(p.id)),
+                            edges.filter(
+                              (e) => branches.has(e.a) && branches.has(e.b),
+                            ),
                           ),
-                        ),
+                        "Подготовка файла…",
                       )
                     }
                   >
@@ -837,7 +941,7 @@ function App() {
                       const pw = String(
                         new FormData(e.currentTarget).get("password"),
                       );
-                      run(() => backup(s, pw));
+                      run(() => backup(s, pw), "Подготовка копии…");
                     }}
                   >
                     <input
@@ -904,9 +1008,28 @@ function App() {
     </div>
   );
   return (
-    <main className="app">
+    <main className={navHidden ? "app nav-hidden" : "app"}>
       <header>
-        <button className="mobile" onClick={() => toggle(!menu)}>
+        <button
+          className="nav-switch"
+          aria-expanded={!navHidden}
+          aria-controls="navigation"
+          title={navHidden ? "Развернуть меню" : "Свернуть меню"}
+          onClick={toggleNav}
+        >
+          {navHidden ? (
+            <PanelLeftOpen size={21} />
+          ) : (
+            <PanelLeftClose size={21} />
+          )}
+        </button>
+        <button
+          className="mobile"
+          aria-controls="navigation"
+          aria-expanded={menu}
+          title={menu ? "Свернуть меню" : "Развернуть меню"}
+          onClick={() => toggle(!menu)}
+        >
           <Menu />
         </button>
         {brand}
@@ -943,7 +1066,7 @@ function App() {
           <LogOut size={18} />
         </button>
       </header>
-      <nav className={menu ? "visible" : ""}>
+      <nav id="navigation" className={menu ? "visible" : ""}>
         {tabs.slice(0, 11).map((t, i) => {
           const Icon = icons[i];
           return (
@@ -1132,11 +1255,13 @@ function App() {
             {media.mime !== "application/pdf" && <Photo path={media.file} />}
             <button
               onClick={() =>
-                run(async () =>
-                  download(
-                    await blob(media.file),
-                    media.name + "." + media.mime.split("/")[1],
-                  ),
+                run(
+                  async () =>
+                    download(
+                      await blob(media.file),
+                      media.name + "." + media.mime.split("/")[1],
+                    ),
+                  "Загрузка файла…",
                 )
               }
             >
@@ -1159,7 +1284,11 @@ function App() {
           />,
           true,
         )}
-      {busy && <div className="loading">Сохранение и проверка…</div>}
+      {busy && (
+        <div className="loading" role="status">
+          {busy}
+        </div>
+      )}
       {toast}
     </main>
   );
