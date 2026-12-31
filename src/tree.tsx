@@ -60,7 +60,9 @@ function Card({ data: d }: { data: CardData }) {
       <button className="identity" onClick={() => d.open(p.id)}>
         <Avatar p={p} />
         <span>
-          {names(p)}
+          <span className="card-name" title={names(p)}>
+            {names(p)}
+          </span>
           <small>{years(p) || "Даты неизвестны"}</small>
         </span>
       </button>

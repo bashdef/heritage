@@ -2,6 +2,8 @@
   box-sizing: border-box;
 }
 :root {
+  --gap: 10px;
+  --section: 18px;
   --ink: #322f24;
   --dim: #746957;
   --leaf: #354e3d;
@@ -26,7 +28,9 @@ select {
 button,
 .upload {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--gap);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -35,6 +39,11 @@ button,
   border-radius: 9px;
   padding: 10px 14px;
   transition: background 0.15s;
+}
+button svg,
+.brand svg,
+.search svg {
+  flex-shrink: 0;
 }
 button:hover,
 .upload:hover {
@@ -261,7 +270,7 @@ nav {
   padding: 20px 12px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   border-right: 1px solid var(--line);
   overflow: auto;
   z-index: 3;
@@ -301,19 +310,33 @@ nav small {
 .inline,
 .actions {
   display: flex;
-  gap: 8px;
+  gap: var(--gap);
   align-items: center;
   flex-wrap: wrap;
 }
 .pageHead {
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+}
+.pageHead h1,
+.pageHead .row,
+.grid .person {
+  margin: 0;
+}
+.row:empty,
+.gallery:empty {
+  display: none;
 }
 .toolbar {
   position: absolute;
   top: 18px;
   left: 18px;
+  right: 18px;
+  pointer-events: none;
   z-index: 2;
+}
+.toolbar button {
+  pointer-events: auto;
 }
 .toolbar button,
 .path {
@@ -371,11 +394,19 @@ nav small {
 }
 .identity {
   height: 100%;
-  font: 17px/1.2 var(--serif);
+  font: 16px/1.13 var(--serif);
+  padding: 8px 12px;
 }
-.identity > span:last-child {
-  max-height: 80px;
+.card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
+}
+.identity small,
+.person small {
+  margin: 4px 0 0;
+  line-height: 16px;
 }
 .avatar {
   display: inline-grid;
@@ -415,7 +446,8 @@ nav small {
 }
 .person {
   background: #fffcf6;
-  margin: 4px 0;
+  margin: 5px 0;
+  border: 1px solid var(--line);
 }
 aside,
 .dialog {
@@ -481,6 +513,8 @@ aside.full {
   width: min(94%, 670px);
 }
 .dialog > img {
+  display: block;
+  margin: 0 auto var(--section);
   max-width: 100%;
   max-height: 60vh;
   object-fit: contain;
@@ -489,8 +523,48 @@ aside.full {
 .grid,
 .gallery {
   display: grid;
-  gap: 14px;
+  gap: var(--section);
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.grid + .grid,
+.grid + details,
+details[open] > summary + *,
+.gallery:not(:empty) {
+  margin-top: var(--section);
+}
+.grid > *,
+.gallery > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ranking {
+  display: grid;
+  gap: var(--gap);
+}
+.ranking button {
+  text-align: left;
+  justify-content: space-between;
+  padding: 9px 12px;
+}
+.ranking b {
+  flex: none;
+  min-width: 28px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: #eee8d9;
+  color: var(--leaf);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px var(--gap);
+  margin-top: 12px;
+}
+.bars progress {
+  grid-column: 1/-1;
+  height: 9px;
 }
 .editor label {
   margin: 0;
@@ -500,7 +574,7 @@ aside.full {
 .editor .actions {
   grid-column: 1/-1;
 }
-.editor input {
+.editor :is(input, textarea, select) {
   margin-bottom: 0;
 }
 .actions {
@@ -521,14 +595,41 @@ details,
   padding: 17px 20px;
   margin: 10px 0;
 }
+article > :first-child,
+.editor h2 {
+  margin-top: 0;
+}
+article > :last-child,
+.editor h2 {
+  margin-bottom: 0;
+}
+article,
+details {
+  margin-block: 14px;
+}
+.page article form:not(.inline) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+}
+.page article form:not(.inline) > * {
+  margin: 0;
+}
 .grid article {
   margin: 0;
 }
 .line {
   width: 100%;
   justify-content: flex-start;
-  gap: 20px;
+  gap: 8px 20px;
   text-align: left;
+  display: flex;
+  margin-block: var(--gap);
+}
+.line b {
+  min-width: 11ch;
+  font-variant-numeric: tabular-nums;
 }
 .gallery button {
   flex-direction: column;
@@ -549,10 +650,20 @@ details,
   margin: 0;
 }
 .inline input {
-  flex: 1;
+  flex: 1 1 160px;
+  margin: 0;
+  min-width: 0;
 }
 summary {
   cursor: pointer;
+}
+dl {
+  display: grid;
+  gap: 14px;
+  margin: var(--section) 0;
+}
+dt {
+  margin: 0 0 4px;
 }
 dd {
   margin: 0;
@@ -593,6 +704,30 @@ progress {
   display: none;
 }
 @media (max-width: 800px) {
+  :root {
+    --section: 14px;
+  }
+  .search {
+    min-width: 0;
+  }
+  .results {
+    min-width: 0;
+    position: fixed;
+    top: 60px;
+    left: 10px;
+    width: calc(100% - 20px);
+  }
+  .page {
+    padding: 24px 16px 80px;
+  }
+  .pageHead {
+    margin-bottom: var(--section);
+  }
+  article,
+  details,
+  .line {
+    padding: 14px 16px;
+  }
   .gate {
     display: flex;
     flex-direction: column;
@@ -622,8 +757,8 @@ progress {
     display: inline-flex;
   }
   header {
-    padding: 0 6px;
-    gap: 2px;
+    padding: 0 8px;
+    gap: 6px;
   }
   header .brand {
     display: none;
@@ -650,12 +785,14 @@ progress {
     grid-area: 2/1;
   }
   .toolbar {
-    left: 7px;
-    top: 9px;
-    gap: 4px;
+    left: 10px;
+    right: 10px;
+    top: 12px;
+    gap: 8px;
   }
   .toolbar button {
-    padding: 9px 7px;
+    padding: 10px 8px;
+    gap: 6px;
     font-size: 12px;
   }
   .react-flow__minimap {
@@ -679,11 +816,20 @@ progress {
 .react-flow__node-profile {
   pointer-events: all !important;
 }
+.react-flow__controls {
+  gap: 8px;
+  box-shadow: none;
+}
 .react-flow__controls button {
-  padding: 4px;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  box-shadow: 0 2px 6px #59422214;
 }
 .react-flow__controls svg {
   fill: #554632;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
+  max-width: none;
+  max-height: none;
 }

@@ -28,11 +28,19 @@ try {
               id: "a",
               kind: "person",
               name: "Анна Соколова",
-              birth: "1932",
+              birth: "1932-03-05",
               death: "2011",
             },
             { id: "b", kind: "person", name: "Ирина", birth: "1957" },
             { id: "c", kind: "edge", a: "a", b: "b", rel: "parent" },
+            {
+              id: "d",
+              kind: "person",
+              name: "Александр Александрович Орлов",
+              birth: "1910",
+              death: "1993",
+            },
+            { id: "e", kind: "edge", a: "d", b: "a", rel: "parent" },
           ]),
         ),
       };
@@ -41,9 +49,28 @@ try {
   await page.locator(".identity").first().waitFor();
   await page.waitForTimeout(650);
   await page.screenshot({ path: ".private/tree.png" });
+  const checkSpacing = async (selector) => {
+    const gap = await page.locator(selector).evaluate((node) => {
+      const [a, b] = node.querySelectorAll("button");
+      return b.getBoundingClientRect().top - a.getBoundingClientRect().bottom;
+    });
+    assert.ok(gap >= 7, selector + " gap " + gap);
+  };
+  await checkSpacing(".react-flow__controls");
+  await page
+    .locator(".react-flow__controls")
+    .screenshot({ path: ".private/controls.png" });
   console.log("visible", await page.locator(".identity").count());
   await click("Статистика");
-  console.log("people", await page.locator("article h2").first().innerText());
+  if (!process.argv.includes("--pdf")) {
+    await checkSpacing(".ranking >> nth=1");
+    await page
+      .locator("article")
+      .filter({ hasText: "Больше всего детей" })
+      .screenshot({ path: ".private/ranking.png" });
+    await click("Календарь");
+    await page.getByText("05.03.1932", { exact: true }).waitFor();
+  }
   await click("Дерево");
   await page.locator(".identity").first().click();
   await click("Полный профиль");
@@ -52,8 +79,19 @@ try {
   await page.locator("aside .close").click();
   await click("Добавить");
   await page.fill("[name=name]", "Тестовый профиль");
+  await page.fill("[name=birth]", "3.5.1980");
   await click("Сохранить");
   await page.locator(".hero").waitFor();
+  await click("Полный профиль");
+  await page.getByText("03.05.1980", { exact: true }).first().waitFor();
+  await page
+    .locator("aside")
+    .getByText("Изменить", { exact: true })
+    .first()
+    .click();
+  assert.equal(await page.inputValue("[name=birth]"), "03.05.1980");
+  await click("Отмена");
+  await click("Назад");
   await page.locator("aside .close").click();
   await click("Экспорт и копии");
   const pending = page.waitForEvent("download");
@@ -72,13 +110,11 @@ try {
     const copy = page.waitForEvent("download");
     await click("Скачать копию");
     const path = await (await copy).path();
-    await page
-      .locator('input[accept=".family"]')
-      .setInputFiles({
-        name: "test.family",
-        mimeType: "application/octet-stream",
-        buffer: fs.readFileSync(path),
-      });
+    await page.locator('input[accept=".family"]').setInputFiles({
+      name: "test.family",
+      mimeType: "application/octet-stream",
+      buffer: fs.readFileSync(path),
+    });
     await page.locator(".loading").waitFor({ state: "hidden" });
     await click("Активность");
     await page.getByText("Восстановление архива", { exact: true }).waitFor();
@@ -88,6 +124,27 @@ try {
   await click("Дерево");
   await page.waitForTimeout(300);
   await page.screenshot({ path: ".private/mobile.png" });
+  await checkSpacing(".react-flow__controls");
+  for (const tab of [
+    "Статистика",
+    "Хронология",
+    "Календарь",
+    "Люди",
+    "Фотоальбом",
+    "Экспорт и копии",
+    "Участники",
+    "Карта",
+    "Активность",
+  ]) {
+    await page.locator(".mobile").click();
+    await page.locator("nav").getByText(tab, { exact: true }).click();
+    assert.ok(
+      await page
+        .locator(".page")
+        .evaluate((p) => p.scrollWidth <= p.clientWidth + 1),
+      tab,
+    );
+  }
   console.log("UI OK");
 } finally {
   await browser.close();

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { displayDate, displayField } from "./dates";
 import { createRoot } from "react-dom/client";
 import {
   Album,
@@ -111,7 +112,9 @@ function App() {
   const admin = member?.access === "admin",
     canEdit = admin || member?.access === "editor";
   const matches = people.filter((p) =>
-    safe([p.name, p.former, p.birth].join(" ")).includes(safe(query)),
+    safe([p.name, p.former, displayDate(p.birth)].join(" ")).includes(
+      safe(query),
+    ),
   );
   async function run(fn: () => Promise<unknown>) {
     wait(true);
@@ -269,7 +272,7 @@ function App() {
     );
   const options = people.map((p) => (
     <option key={p.id} value={p.id}>
-      {p.name} {p.birth}
+      {p.name} {displayDate(p.birth)}
     </option>
   ));
   const chooser = (
@@ -397,7 +400,7 @@ function App() {
           )}
           {r.name}
           <small>
-            {r.album} {r.date}
+            {[r.album, displayDate(r.date)].filter(Boolean).join(" · ")}
           </small>
         </button>
       ))}
@@ -639,7 +642,7 @@ function App() {
             {!list.length && <p>Пока нет событий с подходящей датой.</p>}
             {list.map((e) => (
               <button className="line" key={e.id} onClick={() => open(e.owner)}>
-                <b>{e.date}</b>
+                <b>{displayDate(e.date)}</b>
                 {e.name} · {find(e.owner)?.name} {e.place}
               </button>
             ))}
@@ -697,8 +700,10 @@ function App() {
                           .filter((f) => before?.[f] !== after?.[f])
                           .map((f) => (
                             <p key={f}>
-                              {f} · {before?.[f]?.slice(0, 65) || "—"} →{" "}
-                              {after?.[f]?.slice(0, 65) || "—"}
+                              {f} ·{" "}
+                              {displayField(f, before?.[f]).slice(0, 65) || "—"}{" "}
+                              →{" "}
+                              {displayField(f, after?.[f]).slice(0, 65) || "—"}
                             </p>
                           ))}
                       </div>

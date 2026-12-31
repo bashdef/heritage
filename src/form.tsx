@@ -1,3 +1,4 @@
+import { displayDate, displayField, parseDate } from "./dates";
 import { useState, type FormEvent } from "react";
 import { id, type Row } from "./domain";
 import { upload } from "./store";
@@ -83,14 +84,7 @@ export function Form({
       if (kind !== "edge" && !item.name)
         throw Error("Заполните название или имя");
       for (const key of ["birth", "death", "date"])
-        if (item[key] && !/^\d{4}$/.test(item[key])) {
-          const dt = new Date(item[key]);
-          if (
-            !Number.isFinite(+dt) ||
-            dt.toISOString().slice(0, 10) !== item[key]
-          )
-            throw Error("Введите год или дату ГГГГ-ММ-ДД");
-        }
+        if (item[key]) item[key] = parseDate(item[key]);
       if (kind === "event" && !!item.lat !== !!item.lon)
         throw Error("Укажите обе координаты");
       if (kind === "media") item.tags = f.getAll("tags").join(",");
@@ -153,7 +147,7 @@ export function Form({
               .filter((p) => p.id !== (row.owner || row.a))
               .map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} {p.birth}
+                  {p.name} {displayDate(p.birth)}
                 </option>
               ))}
           </select>
@@ -178,14 +172,14 @@ export function Form({
             <input
               name={k}
               required={k === "name" || (k === "date" && kind === "event")}
-              defaultValue={row[k]}
+              defaultValue={displayField(k, row[k])}
               type={["lat", "lon"].includes(k) ? "number" : "text"}
               min={k === "lat" ? -90 : -180}
               max={k === "lat" ? 90 : 180}
               step="any"
               placeholder={
                 ["birth", "death", "date"].includes(k)
-                  ? "ГГГГ или ГГГГ-ММ-ДД"
+                  ? "ДД.ММ.ГГГГ или ГГГГ"
                   : ""
               }
             />
@@ -251,7 +245,7 @@ export function Info({ p }: { p: Row }) {
         .map(([k, label]) => (
           <div key={k}>
             <dt>{label}</dt>
-            <dd>{p[k]}</dd>
+            <dd>{displayField(k, p[k])}</dd>
           </div>
         ))}
     </dl>

@@ -4,6 +4,7 @@ import { feature } from "topojson-client";
 import countries from "world-atlas/countries-110m.json";
 import { names, warnings, type Row } from "./domain";
 import { Avatar } from "./tree";
+import { displayDate } from "./dates";
 const earth = geoNaturalEarth1().scale(152).translate([420, 215]);
 const land = geoPath(earth)(
   feature(countries as any, countries.objects.countries as any),
@@ -57,11 +58,13 @@ export function World({
           );
         })}
       </svg>
-      {points.map((e) => (
-        <button key={e.id} onClick={() => open(e.owner)}>
-          {e.place} · {e.date}
-        </button>
-      ))}
+      <div className="row">
+        {points.map((e) => (
+          <button key={e.id} onClick={() => open(e.owner)}>
+            {e.place} · {displayDate(e.date)}
+          </button>
+        ))}
+      </div>
     </>
   );
 }
@@ -71,15 +74,39 @@ function Bars({ title, values }: { title: string; values: string[] }) {
     .reduce((a, v) => a.set(v, (a.get(v) || 0) + 1), new Map<string, number>());
   const sorted = [...counts].sort((a, b) => b[1] - a[1]);
   return (
-    <article>
+    <article className="bars">
       <h3>{title}</h3>
       {!sorted.length && "Нет данных"}
       {sorted.slice(0, 8).map(([v, n]) => (
         <div key={v}>
-          {v} <b>{n}</b>
+          <span>{v}</span> <b>{n}</b>
           <progress value={n} max={sorted[0][1]} />
         </div>
       ))}
+    </article>
+  );
+}
+function Ranking({
+  title,
+  items,
+  open,
+}: {
+  title: string;
+  items: { p: Row; n: number }[];
+  open: (id: string) => void;
+}) {
+  return (
+    <article>
+      <h3>{title}</h3>
+      <div className="ranking">
+        {items.length === 0 && "Нет данных"}
+        {items.slice(0, 5).map(({ p, n }) => (
+          <button key={p.id} onClick={() => open(p.id)}>
+            <span>{names(p)}</span>
+            <b>{n}</b>
+          </button>
+        ))}
+      </div>
     </article>
   );
 }
@@ -169,22 +196,8 @@ export function Stats({
             ) : null;
           })}
         </article>
-        <article>
-          <h3>Долгожители</h3>
-          {years.slice(0, 5).map(({ p, n }) => (
-            <button key={p.id} onClick={() => open(p.id)}>
-              {names(p)} · {n}
-            </button>
-          ))}
-        </article>
-        <article>
-          <h3>Больше всего детей</h3>
-          {top.slice(0, 5).map(({ p, n }) => (
-            <button key={p.id} onClick={() => open(p.id)}>
-              {names(p)} · {n}
-            </button>
-          ))}
-        </article>
+        <Ranking title="Долгожители" items={years} open={open} />
+        <Ranking title="Больше всего детей" items={top} open={open} />
       </div>
       <details>
         <summary>Проверка данных · {issues.length}</summary>
@@ -196,14 +209,16 @@ export function Stats({
         <summary>
           Без портрета · {people.filter((p) => !p.portrait).length}
         </summary>
-        {people
-          .filter((p) => !p.portrait)
-          .map((p) => (
-            <button key={p.id} onClick={() => open(p.id)}>
-              <Avatar p={p} />
-              {p.name}
-            </button>
-          ))}
+        <div className="grid">
+          {people
+            .filter((p) => !p.portrait)
+            .map((p) => (
+              <button className="person" key={p.id} onClick={() => open(p.id)}>
+                <Avatar p={p} />
+                {p.name}
+              </button>
+            ))}
+        </div>
       </details>
     </>
   );
