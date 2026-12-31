@@ -80,6 +80,7 @@ async function setup(width, height, first = false) {
   const page = await browser.newPage({ viewport: { width, height } });
   page.setDefaultTimeout(5000);
   page.on("pageerror", (e) => errors.push(e.message));
+  const reservedRole = width === 801 ? "admin" : "viewer";
   let pending = true;
   let activated = !first;
   await page.route(/^https:/, async (route) => {
@@ -108,6 +109,7 @@ async function setup(width, height, first = false) {
         const command = req.postDataJSON();
         if (command.action === "send") {
           assert.equal(command.id, "request1");
+          assert.equal(command.access, reservedRole);
           pending = false;
         }
         body = { ok: true, kind: "invite" };
@@ -117,7 +119,7 @@ async function setup(width, height, first = false) {
               {
                 email,
                 id: "request1",
-                access: "viewer",
+                access: reservedRole,
                 created_at: new Date().toISOString(),
                 state: "pending",
               },
