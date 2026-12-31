@@ -71,7 +71,6 @@ Deno.serve(async (req) => {
       return reply(error ? 409 : 200);
     }
     if (body.action === "send") {
-      if (!["viewer", "editor"].includes(body.access)) return reply(400);
       const now = new Date().toISOString();
       const retry = new Date(Date.now() - 120000).toISOString();
       const { data: pending } = await requests()
@@ -79,10 +78,18 @@ Deno.serve(async (req) => {
         .eq("id", body.id)
         .single();
       if (!pending) return reply(409);
+      // An administrator invitation must have been reserved in the database.
+      if (
+        pending.access === "admin"
+          ? body.access !== "admin"
+          : !["viewer", "editor"].includes(body.access)
+      )
+        return reply(400);
       const { error } = await requests()
         .update({ state: "sending", sent_at: now })
         .eq("id", body.id)
         .eq("state", pending.state)
+        .eq("access", pending.access)
         .or("state.eq.pending,sent_at.lt." + retry)
         .select("id")
         .single();

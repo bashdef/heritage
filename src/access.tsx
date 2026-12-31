@@ -457,8 +457,14 @@ export function Members({
                   <label>
                     Роль
                     <select name="access" defaultValue={r.access}>
-                      <option value="viewer">Наблюдатель</option>
-                      <option value="editor">Редактор</option>
+                      {r.access === "admin" ? (
+                        <option value="admin">Администратор</option>
+                      ) : (
+                        <>
+                          <option value="viewer">Наблюдатель</option>
+                          <option value="editor">Редактор</option>
+                        </>
+                      )}
                     </select>
                   </label>
                   <div className="row">

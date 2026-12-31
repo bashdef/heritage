@@ -56,6 +56,13 @@ create schema storage;create table storage.buckets(id text,name text, public boo
     (await sql.query("select read_archive() data")).rows[0].data.version,
     3,
   );
+  await sql.exec("reset role");
+  await sql.exec(
+    readFileSync(
+      "supabase/migrations/20261231145523_preapproved_admin.sql",
+      "utf8",
+    ),
+  );
   const guest = "00000000-0000-0000-0000-000000000002";
   await sql.exec(`reset role; set role service_role;
     select public.submit_family_request('test@example.org');
@@ -89,6 +96,23 @@ create schema storage;create table storage.buckets(id text,name text, public boo
   assert.equal(
     (await sql.query("select public.my_role() as role")).rows[0].role,
     "viewer",
+  );
+  const second = "00000000-0000-0000-0000-000000000003";
+  await sql.exec(`reset role;
+    insert into access_requests(email,access) values('second@example.org','admin');
+    insert into auth.users(id,email,email_confirmed_at) values('${second}','second@example.org',now());
+    update access_requests set state='sent',sent_at=now(),recipient='${second}' where email='second@example.org';
+    set app.uid='${second}';set role authenticated`);
+  assert.equal(
+    (await sql.query("select my_role() as role")).rows[0].role,
+    null,
+  );
+  await sql.exec(
+    `reset role; update auth.users set encrypted_password='updated' where id='${second}';set role authenticated`,
+  );
+  assert.equal(
+    (await sql.query("select my_role() as role")).rows[0].role,
+    "admin",
   );
   await sql.exec("reset role;set role anon");
   await assert.rejects(sql.exec("select * from public.access_requests"));
