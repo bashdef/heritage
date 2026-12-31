@@ -30,6 +30,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZaJmYIxdlQUvntCUAOUBMQ_t4qO8m5X
       - run: node tests/privacy.mjs
       - run: node tests/ui.mjs
+      - run: node tests/screens.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

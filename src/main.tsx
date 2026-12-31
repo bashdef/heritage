@@ -29,7 +29,7 @@ import {
 import "@fontsource/pt-serif/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
-import { Gate, brand, Members } from "./access";
+import { Gate, brand, Members, useRequests } from "./access";
 import { Tree, Photo, Avatar } from "./tree";
 import { Stats, World } from "./album";
 import { Form, Info } from "./form";
@@ -78,6 +78,7 @@ const draft = (kind: string, owner = ""): Row => ({ id: "", kind, owner });
 const safe = (x: string) => x.toLowerCase().replaceAll("ё", "е");
 const date = (v: string) => new Date(v).toLocaleString("ru-RU");
 function App() {
+  const [setup, setSetup] = useState(false);
   const [member, setMember] = useState<Row>(),
     [s, set] = useState<State>(empty),
     [msg, note] = useState(""),
@@ -111,6 +112,8 @@ function App() {
     media = find(file);
   const admin = member?.access === "admin",
     canEdit = admin || member?.access === "editor";
+  const requests = useRequests(admin);
+  const waiting = requests.rows.filter((r) => r.state === "pending").length;
   const matches = people.filter((p) =>
     safe([p.name, p.former, displayDate(p.birth)].join(" ")).includes(
       safe(query),
@@ -145,6 +148,10 @@ function App() {
         .select("*")
         .eq("uid", user.id)
         .maybeSingle();
+      if (!data && (await db.rpc("awaiting_family_password")).data === true) {
+        setSetup(true);
+        return;
+      }
       if (!data)
         throw Error("Для этой учётной записи нет активного приглашения.");
       m = data;
@@ -156,8 +163,11 @@ function App() {
     if (!db) return;
     const listener = db.auth.onAuthStateChange((event, session) => {
       if (!session) {
+        setSetup(false);
         setMember(undefined);
         set(empty);
+      } else if (event === "PASSWORD_RECOVERY") {
+        setSetup(true);
       } else if (event === "SIGNED_IN" || event === "INITIAL_SESSION")
         setTimeout(() => run(enter), 0);
     });
@@ -178,6 +188,7 @@ function App() {
     return () => clearInterval(t);
   }, [member, s.version, edit, busy]);
   function navigate(n: number) {
+    if (tab !== n) document.querySelector(".page")?.scrollTo(0, 0);
     go(n);
     select("");
     expand(false);
@@ -263,10 +274,17 @@ function App() {
       <X size={15} />
     </button>
   );
-  if (!member)
+  if (!member || setup)
     return (
       <>
-        <Gate enter={() => run(enter)} />
+        <Gate
+          enter={() => run(enter)}
+          setup={setup}
+          complete={() => {
+            setSetup(false);
+            void run(enter);
+          }}
+        />
         {toast}
       </>
     );
@@ -632,6 +650,11 @@ function App() {
           <>
             {tab === 11 && (
               <>
+                {admin && waiting > 0 && (
+                  <button className="primary" onClick={() => navigate(9)}>
+                    Заявки на доступ · {waiting}
+                  </button>
+                )}
                 <h3>Последние обновления</h3>
                 {s.log.slice(0, 6).map((c) => (
                   <p key={c.id}>
@@ -645,7 +668,11 @@ function App() {
             {list.map((e) => (
               <button className="line" key={e.id} onClick={() => open(e.owner)}>
                 <b>{displayDate(e.date)}</b>
-                {e.name} · {find(e.owner)?.name} {e.place}
+                <span>
+                  {[e.name, find(e.owner)?.name, e.place]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               </button>
             ))}
           </>
@@ -748,6 +775,7 @@ function App() {
               </>
             )}
             <Members
+              requests={requests}
               linked={(k) => setMember({ ...member!, person: k })}
               uid={member!.uid}
               people={people}
@@ -894,8 +922,13 @@ function App() {
             </div>
           )}
         </div>
-        <button title="Уведомления" onClick={() => navigate(11)}>
+        <button
+          className="bell"
+          title="Уведомления"
+          onClick={() => navigate(11)}
+        >
           <Bell size={20} />
+          {admin && waiting > 0 && <b>{waiting > 99 ? "99+" : waiting}</b>}
         </button>
         <button
           title="Выйти"
@@ -918,6 +951,9 @@ function App() {
             >
               <Icon size={18} />
               {t}
+              {i === 9 && admin && waiting > 0 && (
+                <b className="count">{waiting}</b>
+              )}
             </button>
           );
         })}

@@ -184,7 +184,55 @@ select[multiple] {
   width: min(78%, 390px);
 }
 .login .brand {
-  margin-bottom: 60px;
+  margin-bottom: clamp(20px, 5vh, 48px);
+}
+.login h1 {
+  font-size: clamp(28px, 3vw, 39px);
+}
+.login .auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 14px;
+}
+.auth-links button:not(.primary) {
+  padding: 8px 0;
+  min-height: 36px;
+  width: auto;
+  background: none;
+  border: none;
+  color: var(--leaf);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 13px;
+}
+.login [role="status"],
+.member-status {
+  padding: 12px 14px;
+  background: #eee8da;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.bell {
+  position: relative;
+}
+.bell b,
+.count {
+  border-radius: 16px;
+  background: #8b4126;
+  color: white;
+  font-size: 11px;
+  min-width: 19px;
+  padding: 2px 6px;
+}
+.bell b {
+  position: absolute;
+  top: -3px;
+  right: 0;
+}
+.count {
+  margin-left: auto;
 }
 .login p {
   color: var(--dim);
@@ -302,6 +350,8 @@ nav small {
 }
 .page {
   overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
   padding: 35px max(5%, 24px) 100px;
 }
 .pageHead,
@@ -318,6 +368,12 @@ nav small {
   justify-content: space-between;
   margin-bottom: 24px;
 }
+.pageHead > * {
+  min-width: 0;
+}
+.pageHead + h2 {
+  margin-top: 0;
+}
 .pageHead h1,
 .pageHead .row,
 .grid .person {
@@ -327,17 +383,15 @@ nav small {
 .gallery:empty {
   display: none;
 }
-.toolbar {
-  position: absolute;
-  align-items: stretch;
-  top: 18px;
-  left: 18px;
-  right: 18px;
-  pointer-events: none;
-  z-index: 2;
+.canvas {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
-.toolbar button {
-  pointer-events: auto;
+.toolbar {
+  align-items: stretch;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
 }
 .toolbar button,
 .path {
@@ -528,6 +582,11 @@ aside.full {
   max-height: 91dvh;
   background: var(--paper);
   border-radius: 16px;
+  min-width: 0;
+}
+.dialog > h2 {
+  font-size: clamp(24px, 4vw, 30px);
+  margin-top: 6px;
 }
 .wide {
   width: min(94%, 670px);
@@ -608,6 +667,24 @@ details[open] > summary + *,
   padding-block: var(--section);
   scroll-padding: var(--section);
 }
+.editor-fields label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.editor-fields :is(input, select, textarea):not([multiple]),
+.member select,
+.request-form :is(select, input) {
+  min-height: 46px;
+}
+.editor-fields textarea {
+  height: 112px;
+}
+.editor-fields label:has(textarea),
+.editor-fields label:has([multiple]),
+.editor-fields label:has([type="file"]) {
+  grid-column: 1/-1;
+}
 .editor-fields :focus-visible {
   outline-offset: -2px;
 }
@@ -654,6 +731,57 @@ details {
 .page article form:not(.inline) > * {
   margin: 0;
 }
+.page article .request-form:not(.inline) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  align-items: end;
+  gap: 14px;
+  margin-top: 16px;
+}
+.request-form .row,
+.member h3 {
+  grid-column: 1/-1;
+}
+.request-form :is(input, select),
+.member :is(label, select) {
+  margin-bottom: 0;
+}
+.member {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  align-items: end;
+  gap: 14px;
+}
+.member h3,
+.member label,
+.member > select {
+  margin: 0;
+}
+.member button {
+  min-height: 46px;
+}
+.member > select {
+  grid-column: 1;
+}
+.member > label {
+  grid-row: 2;
+  grid-column: 1;
+}
+.member:has(> select) > label {
+  grid-column: 1/-1;
+  grid-row: 3;
+}
+article + h2 {
+  margin-top: 28px;
+}
+.page details > div + div {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.page details p {
+  margin-block: 8px;
+}
 .grid article {
   margin: 0;
 }
@@ -664,6 +792,11 @@ details {
   text-align: left;
   display: flex;
   margin-block: var(--gap);
+  min-width: 0;
+}
+.line span {
+  min-width: 0;
+  flex: 1 1 190px;
 }
 .line b {
   min-width: 11ch;
@@ -671,6 +804,16 @@ details {
 }
 .gallery button {
   flex-direction: column;
+  justify-content: flex-start;
+  padding: 12px;
+  min-height: 115px;
+  width: 100%;
+}
+.gallery button small {
+  margin: 0;
+}
+.gallery button > svg {
+  margin: 18px 0;
 }
 .gallery img {
   height: 200px;
@@ -775,18 +918,39 @@ progress {
     padding: 22px;
   }
   .gate section svg {
-    height: 24vh;
+    height: clamp(85px, 20vh, 170px);
   }
   .gate section h2,
   .gate i {
     display: none;
   }
   .login {
-    margin: 26px auto;
-    width: 90%;
+    margin: 22px auto;
+    width: min(94%, 430px);
   }
   .login .brand {
-    margin-bottom: 22px;
+    margin-bottom: 16px;
+  }
+  .login small {
+    margin-top: 18px;
+  }
+  .gate section {
+    padding: 16px;
+  }
+  .page {
+    scrollbar-gutter: auto;
+  }
+  .line b {
+    min-width: 0;
+  }
+  .member {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .member:has(> select) > label {
+    grid-row: 3;
+  }
+  .member button {
+    grid-row: 4;
   }
   .app {
     grid-template: 60px 1fr / 1fr;
@@ -823,9 +987,7 @@ progress {
     grid-area: 2/1;
   }
   .toolbar {
-    left: 10px;
-    right: 10px;
-    top: 12px;
+    padding: 10px;
     gap: 8px;
   }
   .toolbar button {
@@ -834,8 +996,7 @@ progress {
     font-size: 12px;
   }
   .react-flow__minimap {
-    transform-origin: bottom right;
-    scale: 0.63;
+    display: none;
   }
   .path {
     width: 80%;
@@ -863,9 +1024,6 @@ progress {
     gap: 4px;
     padding: 7px 4px;
     font-size: 11px;
-  }
-  .react-flow__minimap {
-    scale: 0.48;
   }
   .hero + .row button {
     padding-inline: 10px;

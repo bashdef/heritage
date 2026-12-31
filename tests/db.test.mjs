@@ -5,7 +5,8 @@ import { PGlite } from "@electric-sql/pglite";
 test("private roles and conflict checks", async () => {
   const sql = new PGlite();
   await sql.exec(`create role anon;create role authenticated;create role service_role;
-create schema auth;create table auth.users(id uuid primary key);
+create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,encrypted_password text);
+create schema family_private;
 create function auth.uid() returns uuid language sql as $$select current_setting('app.uid')::uuid$$;
 create schema storage;create table storage.buckets(id text,name text, public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text);
 `);
@@ -14,7 +15,13 @@ create schema storage;create table storage.buckets(id text,name text, public boo
   );
   const uid = "00000000-0000-0000-0000-000000000001";
   await sql.exec(
-    `insert into auth.users values('${uid}');set app.uid='${uid}';set role authenticated`,
+    readFileSync(
+      "supabase/migrations/20261231144202_family_access_requests.sql",
+      "utf8",
+    ),
+  );
+  await sql.exec(
+    `insert into auth.users(id) values('${uid}');set app.uid='${uid}';set role authenticated`,
   );
   assert.equal(
     (await sql.query("select read_archive() data")).rows[0].data,
@@ -49,5 +56,41 @@ create schema storage;create table storage.buckets(id text,name text, public boo
     (await sql.query("select read_archive() data")).rows[0].data.version,
     3,
   );
+  const guest = "00000000-0000-0000-0000-000000000002";
+  await sql.exec(`reset role; set role service_role;
+    select public.submit_family_request('test@example.org');
+    select public.submit_family_request('test@example.org');
+    reset role; set role authenticated;`);
+  assert.equal(
+    (await sql.query("select * from public.access_requests")).rows.length,
+    1,
+  );
+  await sql.exec(`reset role;insert into auth.users(id,email) values('${guest}','test@example.org');
+    set app.uid='${guest}';set role authenticated`);
+  assert.equal(
+    (await sql.query("select * from public.access_requests")).rows.length,
+    0,
+  );
+  await assert.rejects(
+    sql.exec("update public.access_requests set state='sent'"),
+  );
+  await assert.rejects(
+    sql.exec("select public.family_recipient('test@example.org')"),
+  );
+  await sql.exec(`reset role;update access_requests set state='sent',sent_at=now(),recipient='${guest}';
+    update auth.users set encrypted_password='placeholder' where id='${guest}';set role authenticated`);
+  assert.equal(
+    (await sql.query("select public.my_role() as role")).rows[0].role,
+    null,
+  );
+  await sql.exec(
+    `reset role;update auth.users set email_confirmed_at=now(),encrypted_password='updated' where id='${guest}';set role authenticated`,
+  );
+  assert.equal(
+    (await sql.query("select public.my_role() as role")).rows[0].role,
+    "viewer",
+  );
+  await sql.exec("reset role;set role anon");
+  await assert.rejects(sql.exec("select * from public.access_requests"));
   await sql.close();
 });
