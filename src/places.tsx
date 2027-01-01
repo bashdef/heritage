@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { MapPin, Search } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { feature } from "topojson-client";
-import countries from "world-atlas/countries-110m.json";
+import { land as borders } from "./land";
+import { resolvePlace } from "./geography";
 import rawCities from "./cities.json";
 import type { Row } from "./domain";
 
@@ -68,18 +68,15 @@ function Picker({
     );
     map.current = m;
     L.control.attribution({ prefix: false }).addTo(m);
-    const land = L.geoJSON(
-      feature(countries as any, countries.objects.countries as any) as any,
-      {
-        interactive: false,
-        style: {
-          color: "#fffaf1",
-          weight: 1,
-          fillColor: "#ced6bc",
-          fillOpacity: 1,
-        },
+    const land = L.geoJSON(borders, {
+      interactive: false,
+      style: {
+        color: "#fffaf1",
+        weight: 1,
+        fillColor: "#ced6bc",
+        fillOpacity: 1,
       },
-    ).addTo(m);
+    }).addTo(m);
     const labels = L.layerGroup().addTo(m);
     function redraw() {
       labels.clearLayers();
@@ -196,6 +193,85 @@ function Picker({
               ? "Не удалось загрузить часть карты. Можно вернуться к схеме."
               : "При показе улиц OpenStreetMap получает запросы на видимую область карты."}
           </small>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function LifePlace({
+  row,
+  field,
+  title,
+}: {
+  row: Row;
+  field: string;
+  title: string;
+}) {
+  const prefix = field === "birthPlace" ? "birth" : "death";
+  const [value, setValue] = useState(row[field] || "");
+  const [lat, setLat] = useState(row[prefix + "Lat"] || "");
+  const [lon, setLon] = useState(row[prefix + "Lon"] || "");
+  const [visible, toggle] = useState(false);
+  const auto = resolvePlace(value);
+  const manual = Boolean(lat && lon);
+  function pick(a: string, b: string) {
+    setLat(a);
+    setLon(b);
+  }
+  return (
+    <div className={"life-place" + (visible ? " expanded" : "")}>
+      <label>
+        {title}
+        <span>
+          <input
+            name={field}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              pick("", "");
+            }}
+          />
+          <button
+            type="button"
+            aria-expanded={visible}
+            title={"Уточнить на карте · " + title}
+            onClick={() => toggle(!visible)}
+          >
+            <MapPin size={18} />
+          </button>
+        </span>
+      </label>
+      {(manual || row[prefix + "Lat"]) && (
+        <>
+          <input type="hidden" name={prefix + "Lat"} value={lat} />
+          <input type="hidden" name={prefix + "Lon"} value={lon} />
+        </>
+      )}
+      {visible && (
+        <>
+          <small>
+            {manual
+              ? "Точка указана вручную"
+              : auto
+                ? "Место найдено автоматически"
+                : "Укажите точку на карте"}
+          </small>
+          <Picker
+            lat={lat || String(auto?.[0] ?? "")}
+            lon={lon || String(auto?.[1] ?? "")}
+            pick={pick}
+          />
+          <div className="row">
+            {manual && (
+              <button type="button" onClick={() => pick("", "")}>
+                Сбросить точку
+              </button>
+            )}
+            <button type="button" onClick={() => toggle(false)}>
+              Скрыть карту
+            </button>
+          </div>
         </>
       )}
     </div>

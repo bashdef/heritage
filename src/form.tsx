@@ -1,5 +1,5 @@
 import { formatDateInput, displayDate, displayField, parseDate } from "./dates";
-import { PlaceFields } from "./places";
+import { LifePlace, PlaceFields } from "./places";
 import { X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { id, type Row } from "./domain";
@@ -179,6 +179,8 @@ export function Form({
         {keys[kind].map((k) =>
           k === "place" ? (
             <PlaceFields key={k} row={row} />
+          ) : k === "birthPlace" || k === "deathPlace" ? (
+            <LifePlace key={k} row={row} field={k} title={fields[k]} />
           ) : (
             <label key={k}>
               {k === "name" && kind !== "person" ? "Название" : fields[k]}

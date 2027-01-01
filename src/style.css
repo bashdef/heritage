@@ -949,9 +949,142 @@ progress {
   width: 100%;
   accent-color: var(--leaf);
 }
+.session-check {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--dim);
+  background: var(--paper);
+}
+.map-filters [aria-pressed="true"] {
+  background: var(--leaf);
+  color: white;
+}
+.atlas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 33%);
+  gap: 14px;
+  --height: clamp(360px, 57dvh, 660px);
+}
 .map {
   width: 100%;
+  min-width: 0;
+  height: var(--height);
   background: #e0e9e9;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  isolation: isolate;
+}
+.family-pin {
+  border: 2px solid #fffaf1;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #2225;
+  background: var(--leaf);
+  color: white;
+  display: grid;
+  place-items: center;
+  font:
+    bold 14px Manrope,
+    sans-serif;
+}
+.family-pin em {
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    700 12px Manrope,
+    sans-serif;
+  line-height: 20px;
+  max-width: 146px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #293d2e;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 6px #fff,
+    0 0 9px #fff;
+  pointer-events: none;
+}
+.family-pin.cluster {
+  background: #964829;
+  box-shadow: 0 0 0 4px #96482944;
+}
+.family-pin:hover,
+.family-pin:focus-visible {
+  outline: 3px solid #bf8846;
+}
+.map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  max-height: var(--height);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 14px 14px;
+}
+.map-list button,
+.map-heading {
+  text-align: left;
+  justify-content: space-between;
+  flex: none;
+}
+.map-list .map-person {
+  justify-content: flex-start;
+  padding: 10px;
+  gap: 10px;
+}
+.map-person .avatar {
+  width: 39px;
+  height: 39px;
+  font-size: 16px;
+}
+.map-person span {
+  min-width: 0;
+}
+.map-person small {
+  margin-bottom: 0;
+}
+.map-person svg {
+  margin-left: auto;
+}
+.map-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  padding: 14px 0 6px;
+}
+.map-heading h3 {
+  margin: 0;
+  font-size: 20px;
+  max-height: 6em;
+  overflow: auto;
+}
+.unmapped {
+  margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  .atlas {
+    grid-template-columns: minmax(0, 1fr);
+    --height: clamp(280px, 44dvh, 430px);
+  }
+  .map-list {
+    max-height: 42dvh;
+  }
+  .map-filters button {
+    padding: 8px 10px;
+  }
 }
 .place-fields {
   grid-column: 1/-1;
@@ -1014,9 +1147,6 @@ progress {
 }
 .place-map .leaflet-control-attribution {
   font-size: 10px;
-}
-.map circle {
-  cursor: pointer;
 }
 .toast,
 .loading {

@@ -24,10 +24,20 @@ const rows = [
     id: "a",
     name,
     birth: "1920-03-15",
+    birthPlace: "Казань",
+    deathPlace: "г. Казань",
+    death: "1999",
     notes: long,
     bio: long,
   },
-  { kind: "person", id: "b", name: "Владимир Фёдорович", birth: "1952-04-04" },
+  {
+    kind: "person",
+    id: "b",
+    name: "Владимир Фёдорович",
+    birth: "1952-04-04",
+    birthPlace: "Казань",
+    deathPlace: "Не установлено",
+  },
   { kind: "edge", id: "c", a: "a", b: "b", rel: "parent" },
   {
     kind: "event",
@@ -77,7 +87,10 @@ const session = {
 };
 const errors = [];
 async function setup(width, height, first = false) {
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: width <= 390,
+  });
   page.setDefaultTimeout(5000);
   page.on("pageerror", (e) => errors.push(e.message));
   const reservedRole = width === 801 ? "admin" : "viewer";
@@ -193,6 +206,17 @@ try {
           (await p.locator(".toolbar").boundingBox()).y,
     );
     await check(p, "tree", width);
+    if (width === 1440 || width === 390) {
+      await p.addInitScript(() => {
+        window.loginFlashed = false;
+        new MutationObserver(() => {
+          if (document.querySelector(".login")) window.loginFlashed = true;
+        }).observe(document, { subtree: true, childList: true });
+      });
+      await p.reload();
+      await p.locator(".identity").first().waitFor();
+      assert.equal(await p.evaluate(() => window.loginFlashed), false);
+    }
     if (width > 800) {
       await p.locator(".nav-switch").click();
       assert.equal(await p.locator("nav").isVisible(), false);
@@ -243,6 +267,32 @@ try {
       if (t === "Активность") await p.locator("summary").first().click();
       if (t === "Статистика") await p.locator("summary").last().click();
       await check(p, t, width);
+      if (t === "Карта") {
+        await p.locator(".map-filters").getByText("Рождения").click();
+        const pin = p.locator(".family-pin");
+        await pin.waitFor();
+        assert.equal(
+          await pin.evaluate(
+            (node) => node.querySelector("span").firstChild.textContent,
+          ),
+          "2",
+        );
+        if (width <= 390) await pin.tap();
+        else await pin.click();
+        await p.locator(".map-person").first().waitFor();
+        assert.equal(await p.locator(".map-person").count(), 2);
+        await p.locator(".map-filters").getByText("Все места").click();
+        await p.locator(".family-pin").filter({ hasText: "2" }).first().click();
+        await check(p, "place-details", width);
+        const person = p.locator(".map-person").filter({ hasText: name });
+        assert.equal(await person.count(), 1);
+        assert.equal(await person.locator("small").count(), 2);
+        await person.click();
+        await p.locator("aside.full .hero h2").getByText(name).waitFor();
+        await p.locator("aside.full .close").click();
+        await p.locator(".unmapped").click();
+        assert.equal(await p.locator(".map-person").count(), 1);
+      }
       if (t === "Фотоальбом") {
         await p.locator(".gallery button").first().click();
         await check(p, "media", width);

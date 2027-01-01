@@ -33,7 +33,8 @@ import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import { Gate, brand, Members, useRequests } from "./access";
 import { Tree, Photo, Avatar, Portrait } from "./tree";
-import { Stats, World } from "./album";
+import { Stats } from "./album";
+import { World } from "./world";
 import { Form, Info } from "./form";
 import { branch, id, kin, reverse, route, years, type Row } from "./domain";
 import {
@@ -133,6 +134,7 @@ function App() {
   const [navHidden, toggleNav] = useCollapsed("navigation");
   const sessionUser = useRef<string | null>(null);
   const [setup, setSetup] = useState(false);
+  const [checking, setChecking] = useState(Boolean(db));
   const [member, setMember] = useState<Row>(),
     [s, set] = useState<State>(empty),
     [msg, note] = useState(""),
@@ -227,12 +229,14 @@ function App() {
       if (!session) {
         clearTimeout(timer);
         sessionUser.current = null;
+        setChecking(false);
         setSetup(false);
         setMember(undefined);
         set(empty);
       } else if (event === "PASSWORD_RECOVERY") {
         clearTimeout(timer);
         sessionUser.current = session.user.id;
+        setChecking(false);
         setSetup(true);
       } else if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
         // Supabase also emits SIGNED_IN when the tab regains focus.
@@ -240,18 +244,26 @@ function App() {
         if (sessionUser.current === uid) return;
         clearTimeout(timer);
         sessionUser.current = uid;
+        setChecking(true);
         setSetup(false);
         setMember(undefined);
         set(empty);
         timer = setTimeout(
           () =>
-            void enter().catch((err) => {
-              if (sessionUser.current !== uid) return;
-              sessionUser.current = null;
-              note(
-                err instanceof Error ? err.message : "Не удалось открыть архив",
-              );
-            }),
+            void enter()
+              .catch((err) => {
+                if (sessionUser.current !== uid) return;
+                sessionUser.current = null;
+                setChecking(false);
+                note(
+                  err instanceof Error
+                    ? err.message
+                    : "Не удалось открыть архив",
+                );
+              })
+              .finally(() => {
+                if (sessionUser.current === uid) setChecking(false);
+              }),
           0,
         );
       }
@@ -368,6 +380,13 @@ function App() {
       <X size={15} />
     </button>
   );
+  if (checking)
+    return (
+      <main className="session-check" role="status">
+        {brand}
+        <span>Проверяем доступ…</span>
+      </main>
+    );
   if (!member || setup)
     return (
       <>
@@ -376,7 +395,10 @@ function App() {
           setup={setup}
           complete={() => {
             setSetup(false);
-            void run(enter, "Открытие архива…");
+            setChecking(true);
+            void run(enter, "Открытие архива…").finally(() =>
+              setChecking(false),
+            );
           }}
         />
         {toast}

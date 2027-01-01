@@ -282,7 +282,7 @@ try {
     await click("Скрыть карту");
     await page.locator(".editor .primary").click();
     await page.locator(".editor").waitFor({ state: "detached" });
-    await page.locator(".page svg.map").click({ position: { x: 90, y: 55 } });
+    await page.locator(".page .map").click({ position: { x: 90, y: 55 } });
     await page.selectOption(".dialog select", "a");
     await page.locator(".place-map").waitFor();
     assert.ok(await page.inputValue(".editor [name=lat]"));
