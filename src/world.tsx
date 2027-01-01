@@ -92,6 +92,10 @@ export function World({
       markerZoomAnimation: false,
     });
     map.current = m;
+    // Focus without moving the enclosing scroll panel before Leaflet reads the click.
+    const hostElement = m.getContainer();
+    const focusMap = () => hostElement.focus({ preventScroll: true });
+    hostElement.addEventListener("mousedown", focusMap, true);
     L.geoJSON(land, {
       interactive: false,
       style: {
@@ -195,6 +199,7 @@ export function World({
     const observer = new ResizeObserver(() => m.invalidateSize());
     observer.observe(host.current!);
     return () => {
+      hostElement.removeEventListener("mousedown", focusMap, true);
       observer.disconnect();
       m.remove();
       map.current = null;

@@ -67,6 +67,10 @@ function Picker({
       viewport.current?.zoom ?? 3,
     );
     map.current = m;
+    // Focus without moving the enclosing scroll panel before Leaflet reads the click.
+    const hostElement = m.getContainer();
+    const focusMap = () => hostElement.focus({ preventScroll: true });
+    hostElement.addEventListener("mousedown", focusMap, true);
     L.control.attribution({ prefix: false }).addTo(m);
     const land = L.geoJSON(borders, {
       interactive: false,
@@ -138,6 +142,7 @@ function Picker({
     }
     return () => {
       viewport.current = { center: m.getCenter(), zoom: m.getZoom() };
+      hostElement.removeEventListener("mousedown", focusMap, true);
       observer.disconnect();
       m.remove();
       map.current = null;
